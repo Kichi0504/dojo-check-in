@@ -7,17 +7,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>DOJO CHECK-IN</title>
-
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
-[hidden] {
-  display: none !important;
-}
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -38,9 +33,7 @@ button {
   font-size: 16px;
 }
 
-button:disabled {
-  opacity: .5;
-}
+button:disabled { opacity: .5; }
 
 .photo {
   position: fixed;
@@ -52,16 +45,13 @@ button:disabled {
   transition: opacity 1.5s ease;
 }
 
-.photo.active {
-  opacity: 1;
-}
+.photo.active { opacity: 1; }
 
 .shade {
   position: fixed;
   inset: 0;
   background: linear-gradient(
-    transparent 35%,
-    rgba(0,0,0,.55)
+    transparent 35%, rgba(0,0,0,.55)
   );
   pointer-events: none;
 }
@@ -222,9 +212,7 @@ button:disabled {
   object-fit: contain;
 }
 
-#camera.mirror {
-  transform: scaleX(-1);
-}
+#camera.mirror { transform: scaleX(-1); }
 
 .guide {
   position: absolute;
@@ -280,21 +268,6 @@ button:disabled {
   color: #d1dfcf;
   text-align: center;
   min-height: 20px;
-}
-
-#demoTools {
-  position: fixed;
-  top: 18px;
-  left: 18px;
-  display: flex;
-  gap: 8px;
-  z-index: 15;
-}
-
-#demoTools button {
-  background: #36596f;
-  font-size: 12px;
-  padding: 10px 15px;
 }
 
 /* 成長画面 */
@@ -404,11 +377,6 @@ button:disabled {
   margin: 8px;
 }
 
-#testNote {
-  color: #8b9ca6;
-  font-size: 11px;
-}
-
 .fadeOut {
   animation: fadeWhite 1s forwards;
 }
@@ -416,6 +384,51 @@ button:disabled {
 @keyframes fadeWhite {
   to { opacity: 0; }
 }
+
+/* 登録案内画面 */
+
+#noticeScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: white;
+  color: #36596f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 30px;
+  gap: 22px;
+}
+
+#noticeSymbol {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #edf5fa;
+  color: #87b5cf;
+  font-size: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#noticeTitle {
+  font-size: clamp(22px,4vw,36px);
+  font-weight: 500;
+}
+
+#noticeName {
+  font-size: clamp(26px,5vw,44px);
+  font-weight: 600;
+}
+
+#noticeMessage {
+  font-size: 18px;
+  color: #7596ab;
+}
+
 </style>
 </head>
 
@@ -433,7 +446,7 @@ button:disabled {
 </div>
 
 <div id="indicator">受付準備中</div>
-<div id="version">V2.4 生徒情報連携テスト</div>
+<div id="version">DOJO CHECK-IN V1.0</div>
 
 <button id="attendanceButton"
  onclick="openScanner()" hidden>
@@ -444,15 +457,6 @@ button:disabled {
  onclick="resetDevice()" hidden>
  端末設定
 </button>
-
-<div id="demoTools" hidden>
-  <button onclick="demoGrowth(false)">
-    通常演出テスト
-  </button>
-  <button onclick="demoGrowth(true)">
-    花火テスト
-  </button>
-</div>
 
 <div class="panel" id="panel">
 
@@ -531,9 +535,7 @@ button:disabled {
 
 <div id="growthScreen" hidden>
 
-  <div class="growthBrand">
-    TOYOTA KOROMO
-  </div>
+  <div class="growthBrand">TOYOTA KOROMO</div>
 
   <div id="growthWelcome">
     今日も来てくれてありがとう
@@ -634,7 +636,7 @@ button:disabled {
     </div>
 
     <div>
-      次の昇級まで<br>
+      必要出席回数まで<br>
       あと <strong id="growthRemaining"></strong> 回
     </div>
 
@@ -650,13 +652,25 @@ button:disabled {
     今日の一歩が、未来の自分をつくる。
   </div>
 
-  <small id="testNote">
-    テストモード・出席履歴は変更しません
-  </small>
+</div>
+
+<div id="noticeScreen" hidden>
+
+  <div class="growthBrand">TOYOTA KOROMO</div>
+
+  <div id="noticeSymbol"></div>
+  <div id="noticeTitle"></div>
+  <div id="noticeName"></div>
+  <div id="noticeMessage"></div>
 
 </div>
 
 <script>
+
+/* =====================================
+   DOJO CHECK-IN V1.0
+   豊田挙母支部
+===================================== */
 
 const API_URL =
 'https://script.google.com/macros/s/AKfycbzWsHpIm7tqaO_9zFy57qF_WmbFEbL9osyLbkVRkicHWR2jbShmVzqcG8g6RspAAKhp/exec';
@@ -683,7 +697,10 @@ let growthPlaying = false;
 
 let cameraVersion = 0;
 let growthVersion = 0;
+
 let idleTimer = null;
+let noticeTimer = null;
+let growthTimer = null;
 let lastScanTime = 0;
 
 const video = $('camera');
@@ -692,6 +709,8 @@ const canvas = $('scanCanvas');
 const ctx = canvas.getContext('2d', {
   willReadFrequently: true
 });
+
+/* 端末設定の保存 */
 
 function readStorage(key) {
   try {
@@ -879,11 +898,26 @@ function showPhoto() {
 
 function returnToStandby() {
 
+  scannerOpen = false;
+
   $('scanner').hidden = true;
+  $('growthScreen').hidden = true;
+  $('noticeScreen').hidden = true;
+
+  $('growthScreen').classList.remove('fadeOut');
+
+  $('growthName').textContent = '';
+  $('growthGrade').textContent = '';
+  $('noticeName').textContent = '';
+
   $('attendanceButton').hidden = false;
-  $('demoTools').hidden = false;
+
+  growthPlaying = false;
 
   clearInterval(photoTimer);
+  clearTimeout(noticeTimer);
+  clearTimeout(growthTimer);
+  clearTimeout(idleTimer);
 
   showPhoto();
 
@@ -895,15 +929,17 @@ function returnToStandby() {
 
 function openScanner() {
 
-  if(scannerOpen || processing || growthPlaying) {
-    return;
-  }
+  if(
+    scannerOpen ||
+    processing ||
+    growthPlaying ||
+    !validKey(deviceKey)
+  ) return;
 
   scannerOpen = true;
 
   $('scanner').hidden = false;
   $('attendanceButton').hidden = true;
-  $('demoTools').hidden = true;
 
   clearInterval(photoTimer);
 
@@ -1096,7 +1132,7 @@ function scan(now,version) {
 
 }
 
-/* 生徒情報取得：読み取り専用 */
+/* 本番出席登録 */
 
 async function handleQr(value) {
 
@@ -1139,7 +1175,9 @@ async function handleQr(value) {
   $('backButton').disabled = true;
 
   $('scanStatus').textContent =
-    '道場生情報を確認しています...';
+    '出席を登録しています...';
+
+  let recorded = false;
 
   try {
 
@@ -1148,7 +1186,7 @@ async function handleQr(value) {
     }
 
     const result = await api(
-      'getStudent',
+      'recordAttendance',
       deviceKey,
       {qrKey}
     );
@@ -1158,45 +1196,82 @@ async function handleQr(value) {
       !scannerOpen
     ) return;
 
-    const student = result.student;
+    const before = result.before;
+    const after = result.after;
 
-    if(!student || !student.name) {
-      throw new Error('生徒情報が取得できません');
+    /* 同日の重複登録 */
+
+    if(result.duplicate===true) {
+
+      showAttendanceNotice(
+        after || before,
+        '今日の出席は登録済みです',
+        '今日も一緒に頑張ろう！',
+        3000,
+        true
+      );
+
+      return;
+
     }
 
-    const total = Number(student.totalAttendance);
-    const current = Number(student.gradeAttendance);
-    const required = Number(student.requiredAttendance);
-    const remaining = Number(student.remainingAttendance);
-
-    if(
-      ![total,current,required,remaining]
-      .every(Number.isFinite)
-    ) {
-      throw new Error('出席回数の形式を確認してください');
+    if(result.recorded!==true) {
+      throw new Error('登録結果を確認できません');
     }
 
-    const before = {
-      name:student.name,
-      grade:student.grade,
-      totalAttendance:total,
-      gradeAttendance:current,
-      requiredAttendance:required,
-      remainingAttendance:Math.max(0,remaining)
-    };
+    recorded = true;
 
-    // テスト用の仮加算
-    // スプレッドシートには書き込まない
+    /* 実際の集計数値を確認 */
 
-    const after = {
-      ...before,
-      totalAttendance:total+1,
-      gradeAttendance:current+1,
-      remainingAttendance:Math.max(0,remaining-1)
-    };
+    const validNumbers = student =>
+      student &&
+      typeof student.name === 'string' &&
+      [
+        student.totalAttendance,
+        student.gradeAttendance,
+        student.requiredAttendance,
+        student.remainingAttendance
+      ].every(Number.isFinite);
+
+    const updated =
+      result.updated===true &&
+      validNumbers(before) &&
+      validNumbers(after) &&
+      after.totalAttendance===
+        before.totalAttendance+1 &&
+      after.gradeAttendance===
+        before.gradeAttendance+1 &&
+      after.requiredAttendance===
+        before.requiredAttendance &&
+      after.remainingAttendance===
+        Math.max(
+          0,
+          before.remainingAttendance-1
+        );
+
+    /* 集計反映待ち */
+
+    if(!updated) {
+
+      showAttendanceNotice(
+        after || before,
+        '出席登録は完了しました',
+        '集計回数は早見表で確認できます。',
+        5000,
+        true
+      );
+
+      return;
+
+    }
+
+    /* 必要出席回数の初回達成 */
 
     const goal =
-      required>0 && remaining===1;
+      result.achievedToday===true &&
+      before.requiredAttendance>0 &&
+      before.remainingAttendance>0 &&
+      after.remainingAttendance===0;
 
     scannerOpen = false;
 
@@ -1206,17 +1281,25 @@ async function handleQr(value) {
 
   } catch(e) {
 
-    if(
-      version===cameraVersion &&
-      scannerOpen
-    ) {
+    if(version!==cameraVersion) return;
 
-      $('scanStatus').textContent =
-        '生徒情報取得エラー：' + e.message;
+    growthVersion++;
 
-      resetIdleTimerAfterError();
+    clearTimeout(growthTimer);
 
-    }
+    $('growthScreen').hidden = true;
+
+    showAttendanceNotice(
+      null,
+      recorded
+        ? '出席登録は完了しました'
+        : '登録結果を確認できませんでした',
+      recorded
+        ? '集計回数は早見表で確認できます。'
+        : 'もう一度読み取るか、館長に確認してください。',
+      8000,
+      recorded
+    );
 
   } finally {
 
@@ -1230,15 +1313,7 @@ async function handleQr(value) {
 
 }
 
-function resetIdleTimerAfterError() {
-
-  clearTimeout(idleTimer);
-
-  idleTimer = setTimeout(
-    closeScanner,8000
-  );
-
-}
+/* 無操作時の待ち受け復帰 */
 
 function resetIdleTimer() {
 
@@ -1272,33 +1347,49 @@ function closeScanner() {
 
 }
 
-/* 成長演出のサンプル */
+/* 登録案内 */
 
-function demoGrowth(goal) {
+function showAttendanceNotice(
+  student,
+  heading,
+  message,
+  duration,
+  success
+) {
 
-  if(
-    growthPlaying ||
-    processing ||
-    scannerOpen
-  ) return;
+  scannerOpen = false;
+  growthPlaying = true;
 
-  const before = {
-    name:'テスト道場生',
-    grade:'二級',
-    totalAttendance:goal?77:51,
-    gradeAttendance:goal?39:13,
-    requiredAttendance:40,
-    remainingAttendance:goal?1:27
-  };
+  growthVersion++;
 
-  const after = {
-    ...before,
-    totalAttendance:before.totalAttendance+1,
-    gradeAttendance:before.gradeAttendance+1,
-    remainingAttendance:before.remainingAttendance-1
-  };
+  stopCamera();
 
-  showGrowth(before,after,goal);
+  clearTimeout(idleTimer);
+  clearInterval(photoTimer);
+  clearTimeout(growthTimer);
+  clearTimeout(noticeTimer);
+
+  $('scanner').hidden = true;
+  $('attendanceButton').hidden = true;
+  $('growthScreen').hidden = true;
+
+  $('noticeSymbol').textContent =
+    success ? '✓' : '!';
+
+  $('noticeTitle').textContent = heading;
+
+  $('noticeName').textContent =
+    student && student.name
+      ? student.name + ' さん'
+      : '';
+
+  $('noticeMessage').textContent = message;
+
+  $('noticeScreen').hidden = false;
+
+  noticeTimer = setTimeout(
+    returnToStandby,duration
+  );
 
 }
 
@@ -1319,7 +1410,7 @@ function showGrowth(before,after,goal) {
 
   $('scanner').hidden = true;
   $('attendanceButton').hidden = true;
-  $('demoTools').hidden = true;
+  $('noticeScreen').hidden = true;
 
   const screen = $('growthScreen');
 
@@ -1453,203 +1544,224 @@ function showGrowth(before,after,goal) {
 
   const startTime = performance.now();
 
-  const duration = goal?12000:8000;
+  const duration = goal ? 12000 : 8000;
+
+  function finishGrowth() {
+
+    if(version!==growthVersion) return;
+
+    growthVersion++;
+
+    fireCtx.clearRect(0,0,1040,480);
+
+    returnToStandby();
+
+  }
+
+  /* アニメーション停止時の復帰対策 */
+
+  growthTimer = setTimeout(
+    finishGrowth,duration+1500
+  );
 
   function animate(now) {
 
     if(version!==growthVersion) return;
 
-    const t = now-startTime;
+    try {
 
-    fireCtx.clearRect(0,0,1040,480);
-
-    if(t<2200) {
-
-      const progress = Math.max(
-        0,Math.min(1,(t-1100)/1100)
-      );
-
-      const current =
-        before.gradeAttendance +
-        (after.gradeAttendance -
-         before.gradeAttendance)*progress;
-
-      position(ratio(current));
-
-      if(t>=1000 && required>0) {
-
-        const spark = path.getPointAtLength(
-          length*ratio(current)*
-          Math.min(1,(t-1000)/1200)
-        );
-
-        $('growthSpark').setAttribute(
-          'cx',spark.x
-        );
-
-        $('growthSpark').setAttribute(
-          'cy',spark.y
-        );
-
-        $('growthSpark').setAttribute(
-          'opacity',1
-        );
-
-      }
-
-    }
-
-    if(t>=2200 && !reached) {
-
-      reached = true;
-
-      updateNumbers(after);
-
-      position(ratio(after.gradeAttendance));
-
-      $('growthSpark').setAttribute(
-        'opacity',0
-      );
-
-      if(goal) {
-
-        $('growthSummit').setAttribute(
-          'opacity',1
-        );
-
-        $('growthFlag').setAttribute(
-          'fill','#e6bd60'
-        );
-
-        $('growthFlag').setAttribute(
-          'stroke','#c99a40'
-        );
-
-        $('growthWalked').setAttribute(
-          'stroke','#e6bd60'
-        );
-
-        $('growthFill').style.background =
-          '#e6bd60';
-
-        $('growthAchievement').textContent =
-          '必要出席回数 達成！';
-
-        $('growthMessage').textContent =
-          'この積み重ねが、次の挑戦につながる。';
-
-      }
-
-    }
-
-    if(reached && required>0) {
-
-      const fade = Math.min(
-        1,(t-2200)/1600
-      );
-
-      $('growthHalo').setAttribute(
-        'opacity',1-fade
-      );
-
-      $('growthHalo').setAttribute(
-        'r',20+fade*45
-      );
-
-    }
-
-    if(goal) {
-
-      const launches = [
-        [2500,720,80],
-        [2900,300,120],
-        [3400,900,140],
-        [3900,510,60],
-        [4500,170,95]
-      ];
-
-      launches.forEach(([at,x,y],i)=>{
-
-        if(t>=at-350 && t<at) {
-
-          const yy =
-            390+(y-390)*(t-at+350)/350;
-
-          fireCtx.strokeStyle = '#d9ae55';
-          fireCtx.lineWidth = 2;
-
-          fireCtx.beginPath();
-          fireCtx.moveTo(x,yy+20);
-          fireCtx.lineTo(x,yy);
-          fireCtx.stroke();
-
-        }
-
-        if(t>=at && !fired.has(i)) {
-
-          fired.add(i);
-          burst(x,y);
-
-        }
-
-      });
-
-      particles.forEach(p=>{
-
-        fireCtx.globalAlpha =
-          Math.max(0,p.life);
-
-        fireCtx.strokeStyle = p.color;
-        fireCtx.lineWidth = 2;
-
-        fireCtx.beginPath();
-        fireCtx.moveTo(p.x,p.y);
-
-        p.x += p.vx;
-        p.y += p.vy;
-
-        p.vx *= .988;
-        p.vy = p.vy*.988+.025;
-
-        fireCtx.lineTo(p.x,p.y);
-        fireCtx.stroke();
-
-        p.life -= .009;
-
-      });
-
-      fireCtx.globalAlpha = 1;
-
-      particles = particles.filter(
-        p=>p.life>0
-      );
-
-    }
-
-    if(t>=duration-1000) {
-
-      screen.classList.add('fadeOut');
-
-    }
-
-    if(t<duration) {
-
-      requestAnimationFrame(animate);
-
-    } else {
+      const t = now-startTime;
 
       fireCtx.clearRect(0,0,1040,480);
 
-      screen.hidden = true;
+      if(t<2200) {
 
-      screen.classList.remove('fadeOut');
+        const progress = Math.max(
+          0,Math.min(1,(t-1100)/1100)
+        );
 
-      $('growthName').textContent = '';
-      $('growthGrade').textContent = '';
+        const current =
+          before.gradeAttendance +
+          (after.gradeAttendance -
+           before.gradeAttendance)*progress;
 
-      growthPlaying = false;
+        position(ratio(current));
 
-      returnToStandby();
+        if(t>=1000 && required>0) {
+
+          const spark = path.getPointAtLength(
+            length*ratio(current)*
+            Math.min(1,(t-1000)/1200)
+          );
+
+          $('growthSpark').setAttribute(
+            'cx',spark.x
+          );
+
+          $('growthSpark').setAttribute(
+            'cy',spark.y
+          );
+
+          $('growthSpark').setAttribute(
+            'opacity',1
+          );
+
+        }
+
+      }
+
+      if(t>=2200 && !reached) {
+
+        reached = true;
+
+        updateNumbers(after);
+
+        position(ratio(after.gradeAttendance));
+
+        $('growthSpark').setAttribute(
+          'opacity',0
+        );
+
+        if(goal) {
+
+          $('growthSummit').setAttribute(
+            'opacity',1
+          );
+
+          $('growthFlag').setAttribute(
+            'fill','#e6bd60'
+          );
+
+          $('growthFlag').setAttribute(
+            'stroke','#c99a40'
+          );
+
+          $('growthWalked').setAttribute(
+            'stroke','#e6bd60'
+          );
+
+          $('growthFill').style.background =
+            '#e6bd60';
+
+          $('growthAchievement').textContent =
+            '必要出席回数 達成！';
+
+          $('growthMessage').textContent =
+            'この積み重ねが、次の挑戦につながる。';
+
+        }
+
+      }
+
+      if(reached && required>0) {
+
+        const fade = Math.min(
+          1,(t-2200)/1600
+        );
+
+        $('growthHalo').setAttribute(
+          'opacity',1-fade
+        );
+
+        $('growthHalo').setAttribute(
+          'r',20+fade*45
+        );
+
+      }
+
+      if(goal) {
+
+        const launches = [
+          [2500,720,80],
+          [2900,300,120],
+          [3400,900,140],
+          [3900,510,60],
+          [4500,170,95]
+        ];
+
+        launches.forEach(([at,x,y],i)=>{
+
+          if(t>=at-350 && t<at) {
+
+            const yy =
+              390+(y-390)*(t-at+350)/350;
+
+            fireCtx.strokeStyle = '#d9ae55';
+            fireCtx.lineWidth = 2;
+
+            fireCtx.beginPath();
+            fireCtx.moveTo(x,yy+20);
+            fireCtx.lineTo(x,yy);
+            fireCtx.stroke();
+
+          }
+
+          if(t>=at && !fired.has(i)) {
+
+            fired.add(i);
+            burst(x,y);
+
+          }
+
+        });
+
+        particles.forEach(p=>{
+
+          fireCtx.globalAlpha =
+            Math.max(0,p.life);
+
+          fireCtx.strokeStyle = p.color;
+          fireCtx.lineWidth = 2;
+
+          fireCtx.beginPath();
+          fireCtx.moveTo(p.x,p.y);
+
+          p.x += p.vx;
+          p.y += p.vy;
+
+          p.vx *= .988;
+          p.vy = p.vy*.988+.025;
+
+          fireCtx.lineTo(p.x,p.y);
+          fireCtx.stroke();
+
+          p.life -= .009;
+
+        });
+
+        fireCtx.globalAlpha = 1;
+
+        particles = particles.filter(
+          p=>p.life>0
+        );
+
+      }
+
+      if(t>=duration-1000) {
+
+        screen.classList.add('fadeOut');
+
+      }
+
+      if(t<duration) {
+
+        requestAnimationFrame(animate);
+
+      } else {
+
+        finishGrowth();
+
+      }
+
+    } catch(e) {
+
+      showAttendanceNotice(
+        after,
+        '出席登録は完了しました',
+        '今日も一緒に頑張ろう！',
+        5000,
+        true
+      );
 
     }
 
@@ -1819,6 +1931,8 @@ function resetDevice() {
 
   clearInterval(photoTimer);
   clearTimeout(idleTimer);
+  clearTimeout(noticeTimer);
+  clearTimeout(growthTimer);
 
   try {
 
@@ -1880,6 +1994,8 @@ window.addEventListener('pagehide',()=>{
 
   clearInterval(photoTimer);
   clearTimeout(idleTimer);
+  clearTimeout(noticeTimer);
+  clearTimeout(growthTimer);
 
 });
 
@@ -1890,320 +2006,6 @@ window.addEventListener('pageshow',event=>{
 });
 
 </script>
-  
-<script>
-
-/* =====================================
-   DOJO CHECK-IN V2.5
-   本番出席登録機能
-===================================== */
-
-$('version').textContent =
-  'V2.5 出席登録対応';
-
-$('testNote').textContent = '';
-
-$('demoTools').style.display = 'none';
-
-/* 出席登録処理 */
-
-handleQr = async function(value) {
-
-  if (
-    processing ||
-    growthPlaying ||
-    !scannerOpen ||
-    !scanning
-  ) return;
-
-  let qrKey;
-
-  try {
-
-    const url = new URL(value);
-    const expected = new URL(API_URL);
-
-    if (
-      url.origin !== expected.origin ||
-      url.pathname !== expected.pathname
-    ) return;
-
-    qrKey = url.searchParams.get('key');
-
-    if (!validKey(qrKey)) return;
-
-  } catch (error) {
-    return;
-  }
-
-  processing = true;
-
-  const version = ++cameraVersion;
-
-  stopCamera();
-  clearTimeout(idleTimer);
-
-  $('closeButton').disabled = true;
-  $('frontButton').disabled = true;
-  $('backButton').disabled = true;
-
-  $('scanStatus').textContent =
-    '出席を登録しています...';
-
-  try {
-
-    if (!validKey(deviceKey)) {
-      throw new Error('端末認証情報がありません');
-    }
-
-    const result = await api(
-      'recordAttendance',
-      deviceKey,
-      { qrKey }
-    );
-
-    if (
-      version !== cameraVersion ||
-      !scannerOpen
-    ) return;
-
-    const before = result.before;
-    const after = result.after;
-
-    /* 同日登録済みの場合 */
-
-    if (result.duplicate === true) {
-
-      showAttendanceNotice(
-        after || before,
-        '今日の出席は登録済みです',
-        '今日も一緒に頑張ろう！',
-        3000,
-        true
-      );
-
-      return;
-
-    }
-
-    /* 登録結果の確認 */
-
-    if (result.recorded !== true) {
-      throw new Error('登録結果を確認できません');
-    }
-
-    const validNumbers = student =>
-      student &&
-      [
-        student.totalAttendance,
-        student.gradeAttendance,
-        student.requiredAttendance,
-        student.remainingAttendance
-      ].every(Number.isFinite);
-
-    const updated =
-      result.updated === true &&
-      validNumbers(before) &&
-      validNumbers(after) &&
-      after.totalAttendance ===
-        before.totalAttendance + 1 &&
-      after.gradeAttendance ===
-        before.gradeAttendance + 1 &&
-      after.requiredAttendance ===
-        before.requiredAttendance &&
-      after.remainingAttendance ===
-        Math.max(
-          0,
-          before.remainingAttendance - 1
-        );
-
-    /* 集計反映が遅れている場合 */
-
-    if (!updated) {
-
-      showAttendanceNotice(
-        after || before,
-        '出席登録は完了しました',
-        '回数は集計後に反映されます。',
-        5000,
-        true
-      );
-
-      return;
-
-    }
-
-    /* 必要出席回数の達成判定 */
-
-    const goal =
-      result.achievedToday === true &&
-      before.requiredAttendance > 0 &&
-      before.remainingAttendance > 0 &&
-      after.remainingAttendance === 0;
-
-    /* 実際の集計数値でアニメーション */
-
-    scannerOpen = false;
-
-    $('scanner').hidden = true;
-
-    showGrowth(before, after, goal);
-
-  } catch (error) {
-
-    console.error(
-      '出席登録結果確認エラー',
-      error.message
-    );
-
-    $('growthScreen').hidden = true;
-
-    growthVersion++;
-
-    showAttendanceNotice(
-      null,
-      '登録結果を確認できませんでした',
-      '館長に確認してください。',
-      8000,
-      false
-    );
-
-  } finally {
-
-    processing = false;
-
-    $('closeButton').disabled = false;
-    $('frontButton').disabled = false;
-    $('backButton').disabled = false;
-
-  }
-
-};
-
-
-/* =====================================
-   登録済み・集計待ち・エラー画面
-===================================== */
-
-function showAttendanceNotice(
-  student,
-  heading,
-  message,
-  duration,
-  success
-) {
-
-  scannerOpen = false;
-  growthPlaying = true;
-
-  stopCamera();
-
-  clearTimeout(idleTimer);
-  clearInterval(photoTimer);
-
-  $('scanner').hidden = true;
-  $('attendanceButton').hidden = true;
-  $('demoTools').hidden = true;
-
-  const screen = document.createElement('div');
-
-  screen.style.cssText = `
-    position: fixed;
-    inset: 0;
-    z-index: 200;
-    background: white;
-    color: #36596f;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 30px;
-    gap: 22px;
-    font-family: -apple-system,
-      "Hiragino Sans", sans-serif;
-  `;
-
-  const brand = document.createElement('div');
-
-  brand.textContent = 'TOYOTA KOROMO';
-
-  brand.style.cssText = `
-    font-size: 12px;
-    letter-spacing: 5px;
-    color: #7596ab;
-  `;
-
-  const symbol = document.createElement('div');
-
-  symbol.textContent = success ? '✓' : '!';
-
-  symbol.style.cssText = `
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    background: #edf5fa;
-    color: #87b5cf;
-    font-size: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  `;
-
-  const title = document.createElement('div');
-
-  title.textContent = heading;
-
-  title.style.cssText = `
-    font-size: clamp(22px, 4vw, 36px);
-    font-weight: 500;
-  `;
-
-  const name = document.createElement('div');
-
-  name.textContent =
-    student && student.name
-      ? student.name + ' さん'
-      : '';
-
-  name.style.cssText = `
-    font-size: clamp(26px, 5vw, 44px);
-    font-weight: 600;
-  `;
-
-  const detail = document.createElement('div');
-
-  detail.textContent = message;
-
-  detail.style.cssText = `
-    font-size: 18px;
-    color: #7596ab;
-  `;
-
-  screen.append(
-    brand,
-    symbol,
-    title,
-    name,
-    detail
-  );
-
-  document.body.appendChild(screen);
-
-  setTimeout(() => {
-
-    screen.remove();
-
-    growthPlaying = false;
-
-    returnToStandby();
-
-  }, duration);
-
-}
-
-</script>
 
 </body>
 </html>
-
