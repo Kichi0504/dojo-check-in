@@ -2181,5 +2181,125 @@ window.addEventListener('pageshow',event=>{
 
 </script>
 
+<!-- DOJO CHECK-IN V1.2 全画面表示 -->
+
+<style>
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* ぼかし背景を無効化 */
+
+#photoBackgroundA,
+#photoBackgroundB {
+  display: none !important;
+}
+
+/* iPad全画面に写真を表示 */
+
+.photo {
+  position: fixed !important;
+
+  inset: 0 !important;
+
+  width: 100vw !important;
+
+  height: 100vh !important;
+  height: 100dvh !important;
+
+  max-width: none !important;
+  max-height: none !important;
+
+  margin: 0 !important;
+  padding: 0 !important;
+
+  object-fit: cover !important;
+  object-position: center center !important;
+
+  opacity: 0;
+
+  transition: opacity 1.5s ease;
+}
+
+.photo.active {
+  opacity: 1;
+}
+
+/* 写真全体に陰影を重ねる */
+
+.shade {
+  position: fixed;
+  inset: 0;
+
+  background: linear-gradient(
+    to bottom,
+    rgba(0,0,0,.12) 0%,
+    transparent 30%,
+    transparent 55%,
+    rgba(0,0,0,.45) 100%
+  );
+}
+
+/* 操作ボタンのみセーフエリアに対応 */
+
+#indicator {
+  top: calc(
+    24px + env(safe-area-inset-top, 0px)
+  );
+}
+
+#settings {
+  bottom: calc(
+    18px + env(safe-area-inset-bottom, 0px)
+  );
+}
+
+#version {
+  bottom: calc(
+    12px + env(safe-area-inset-bottom, 0px)
+  );
+}
+
+.message {
+  bottom: calc(
+    7% + env(safe-area-inset-bottom, 0px)
+  );
+}
+
+</style>
+
+<script>
+
+(function fullScreenPhotoUpdate() {
+
+  const viewport = document.querySelector(
+    'meta[name="viewport"]'
+  );
+
+  if (viewport) {
+
+    viewport.setAttribute(
+      'content',
+      'width=device-width, initial-scale=1.0, viewport-fit=cover'
+    );
+
+  }
+
+  document.getElementById(
+    'version'
+  ).textContent = 'DOJO CHECK-IN V1.2';
+
+})();
+
+</script>
+
 </body>
 </html>
