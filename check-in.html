@@ -10,6 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 
 <style>
+
 * {
   box-sizing: border-box;
 }
@@ -25,6 +26,23 @@ body {
 [hidden] {
   display: none !important;
 }
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  font-size: 16px;
+  border-radius: 12px;
+  padding: 14px 24px;
+  background: #354a3b;
+  color: white;
+}
+
+button:disabled {
+  opacity: .5;
+}
+
+/* 写真シャッフル */
 
 .photo {
   position: fixed;
@@ -44,60 +62,76 @@ body {
   position: fixed;
   inset: 0;
   background: linear-gradient(
-    transparent 30%,
-    rgba(0,0,0,.7)
+    transparent 35%,
+    rgba(0,0,0,.55)
   );
+  pointer-events: none;
 }
 
 .message {
   position: fixed;
-  bottom: 8%;
+  bottom: 7%;
   left: 6%;
 }
 
 .message small {
-  font-size: 13px;
+  font-size: 12px;
   letter-spacing: 4px;
 }
 
 .message h1 {
-  font-size: clamp(32px, 5vw, 70px);
+  font-size: clamp(30px, 4vw, 60px);
   font-weight: 500;
-  margin: 18px 0;
+  margin: 14px 0;
 }
 
 .message p {
-  font-size: 18px;
+  font-size: 15px;
+  opacity: .85;
 }
 
-#camera {
+/* 中央の出席登録ボタン */
+
+#attendanceButton {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255,255,255,.22);
+  border: 1px solid rgba(255,255,255,.65);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 17px 32px;
+  border-radius: 40px;
+  font-size: 17px;
+  letter-spacing: 1px;
+  box-shadow: 0 5px 30px rgba(0,0,0,.15);
+}
+
+#attendanceButton:active {
+  transform: translate(-50%, -50%) scale(.96);
 }
 
 #indicator {
   position: fixed;
   top: 24px;
   right: 24px;
-  padding: 12px 20px;
+  padding: 10px 18px;
   border-radius: 30px;
-  background: rgba(0,0,0,.4);
-  font-size: 14px;
+  background: rgba(0,0,0,.3);
+  font-size: 13px;
 }
 
 .dot {
   display: inline-block;
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   background: #b5e5a2;
   border-radius: 50%;
   margin-right: 8px;
 }
+
+/* 初回端末登録 */
 
 .panel {
   position: fixed;
@@ -105,7 +139,9 @@ body {
   left: 50%;
   transform: translate(-50%, -50%);
   width: min(90%, 440px);
-  padding: 36px;
+  max-height: 94dvh;
+  overflow-y: auto;
+  padding: 28px;
   background: #f5f5ef;
   color: #354a3b;
   border-radius: 24px;
@@ -113,33 +149,189 @@ body {
   z-index: 20;
 }
 
-input, button {
+.panel input,
+.panel button {
   width: 100%;
-  padding: 16px;
   margin-top: 12px;
+}
+
+.panel input {
+  padding: 14px;
+  border: 1px solid #ccd3ca;
   border-radius: 12px;
   font-size: 16px;
 }
 
-input {
-  border: 1px solid #ccd3ca;
-}
-
-button {
-  border: none;
-  background: #354a3b;
-  color: white;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: .5;
-}
-
 #status {
-  margin-top: 18px;
+  margin-top: 16px;
   font-size: 14px;
 }
+
+#setupCamera {
+  width: 100%;
+  max-height: 30vh;
+  object-fit: contain;
+  margin-top: 12px;
+  border-radius: 12px;
+}
+
+/* QR読み取り画面 */
+
+#scanner {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: #202b23;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px;
+  gap: 12px;
+}
+
+.scannerHeader {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.scannerHeader button {
+  background: rgba(255,255,255,.1);
+  font-size: 14px;
+  padding: 10px 20px;
+}
+
+.scannerHeader small {
+  letter-spacing: 3px;
+  font-size: 11px;
+}
+
+#scanner h2 {
+  font-size: clamp(18px, 3vw, 28px);
+  font-weight: 500;
+  margin: 0;
+}
+
+.cameraArea {
+  position: relative;
+  width: min(78vw, 720px);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #101710;
+}
+
+#camera {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#camera.mirror {
+  transform: scaleX(-1);
+}
+
+/* QR読み取りガイド */
+
+.guide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(34vw, 34vh, 250px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  border-radius: 18px;
+  box-shadow: 0 0 0 100vmax rgba(0,0,0,.28);
+}
+
+.corner {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 4px solid #c7edbd;
+}
+
+.tl {
+  top: 0;
+  left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: 12px 0 0 0;
+}
+
+.tr {
+  top: 0;
+  right: 0;
+  border-left: 0;
+  border-bottom: 0;
+  border-radius: 0 12px 0 0;
+}
+
+.bl {
+  bottom: 0;
+  left: 0;
+  border-right: 0;
+  border-top: 0;
+  border-radius: 0 0 0 12px;
+}
+
+.br {
+  bottom: 0;
+  right: 0;
+  border-left: 0;
+  border-top: 0;
+  border-radius: 0 0 12px 0;
+}
+
+.scanLine {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  background: #c7edbd;
+  box-shadow: 0 0 12px #c7edbd;
+  animation: scanMove 2.5s infinite ease-in-out;
+}
+
+@keyframes scanMove {
+  0%,100% { top: 10%; opacity: .4; }
+  50% { top: 90%; opacity: 1; }
+}
+
+/* カメラ切り替え */
+
+.cameraControls {
+  display: flex;
+  gap: 8px;
+  padding: 5px;
+  border-radius: 40px;
+  background: rgba(255,255,255,.08);
+}
+
+.cameraControls button {
+  background: transparent;
+  color: #bdc8bd;
+  border-radius: 40px;
+  padding: 10px 24px;
+  font-size: 14px;
+}
+
+.cameraControls button.active {
+  background: #dce9d7;
+  color: #354a3b;
+}
+
+#scanStatus {
+  font-size: 13px;
+  color: #d1dfcf;
+  text-align: center;
+  min-height: 18px;
+}
+
+/* 読み取り完了 */
 
 #success {
   position: fixed;
@@ -159,7 +351,8 @@ button:disabled {
 }
 
 #success h1 {
-  font-size: 44px;
+  font-size: clamp(30px, 5vw, 54px);
+  font-weight: 500;
 }
 
 @keyframes appear {
@@ -175,18 +368,19 @@ button:disabled {
 
 #settings {
   position: fixed;
-  bottom: 20px;
-  right: 20px;
-  width: auto;
-  padding: 10px 16px;
-  background: rgba(0,0,0,.4);
-  font-size: 12px;
+  bottom: 18px;
+  right: 18px;
+  background: rgba(0,0,0,.2);
+  font-size: 11px;
+  padding: 9px 15px;
 }
 
 </style>
 </head>
 
 <body>
+
+<!-- 待ち受け画面 -->
 
 <img id="photoA" class="photo" alt="">
 <img id="photoB" class="photo" alt="">
@@ -196,18 +390,24 @@ button:disabled {
 <div class="message">
   <small>TOYOTA KOROMO DOJO</small>
   <h1>今日も、一歩前へ。</h1>
-  <p>QRコードをかざしてください。</p>
+  <p>積み重ねる一日が、未来の自分をつくる。</p>
 </div>
 
 <div id="indicator">
   受付準備中
 </div>
 
-<video id="camera"
-  autoplay muted playsinline>
-</video>
+<button id="attendanceButton"
+ onclick="openScanner()" hidden>
+  出席登録をする
+</button>
 
-<canvas id="canvas" hidden></canvas>
+<button id="settings"
+ onclick="resetDevice()" hidden>
+  端末設定
+</button>
+
+<!-- 初回端末登録 -->
 
 <div class="panel" id="panel">
 
@@ -220,37 +420,85 @@ button:disabled {
     placeholder="端末認証キー"
     autocomplete="off"
     autocapitalize="off"
-    spellcheck="false"
-  >
+    spellcheck="false">
 
   <button id="startButton" onclick="start()">
     受付を開始する
   </button>
-<button id="setupButton" onclick="scanDeviceSetup()">
-  端末登録QRコードを読み取る
-</button>
 
-<video id="setupCamera"
-  autoplay muted playsinline
-  hidden
-  style="width:100%; margin-top:16px; border-radius:12px;">
-</video>
-  <div id="status">
-    受付準備中
+  <button id="setupButton"
+    onclick="scanDeviceSetup()">
+    端末登録QRコードを読み取る
+  </button>
+
+  <video id="setupCamera"
+    autoplay muted playsinline hidden>
+  </video>
+
+  <div id="status">受付準備中</div>
+
+</div>
+
+<!-- QR読み取り画面 -->
+
+<div id="scanner" hidden>
+
+  <div class="scannerHeader">
+    <button onclick="closeScanner()">
+      ← 戻る
+    </button>
+
+    <small>DOJO CHECK-IN</small>
+  </div>
+
+  <h2>QRコードを枠内に合わせてね</h2>
+
+  <div class="cameraArea">
+
+    <video id="camera"
+      autoplay muted playsinline>
+    </video>
+
+    <div class="guide">
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+      <div class="scanLine"></div>
+    </div>
+
+  </div>
+
+  <div class="cameraControls">
+
+    <button id="frontButton"
+      onclick="switchCamera('user')">
+      インカメラ
+    </button>
+
+    <button id="backButton"
+      onclick="switchCamera('environment')">
+      アウトカメラ
+    </button>
+
+  </div>
+
+  <div id="scanStatus">
+    カメラを準備中...
   </div>
 
 </div>
 
+<canvas id="canvas" hidden></canvas>
+
+<!-- 読み取り完了画面 -->
+
 <div id="success" hidden>
   <div class="checkmark">✓</div>
-  <h1>読み取り成功！</h1>
-  <p>今日もよく来たね。</p>
-  <p>※ 出席登録はまだ行っていません</p>
+  <h1>今日もよく来たね！</h1>
+  <p>QRコードの読み取りに成功しました。</p>
+  <small>※ 現在は出席登録テスト中です</small>
 </div>
-
-<button id="settings" onclick="resetDevice()" hidden>
-  端末設定
-</button>
 
 <script>
 
@@ -258,85 +506,121 @@ const API_URL =
   'https://script.google.com/macros/s/AKfycbzWsHpIm7tqaO_9zFy57qF_WmbFEbL9osyLbkVRkicHWR2jbShmVzqcG8g6RspAAKhp/exec';
 
 const STORAGE_KEY = 'dojo_device_key';
+const CAMERA_KEY = 'dojo_camera_mode';
+
+const $ = id => document.getElementById(id);
 
 let photos = [];
 let currentIndex = 0;
 let activeLayer = 0;
 let photoTimer = null;
-let scanning = false;
-let busy = false;
-let stream = null;
-let lastScanTime = 0;
-let lastKey = '';
-let lastKeyTime = 0;
 
-const video = document.getElementById('camera');
-const canvas = document.getElementById('canvas');
+let stream = null;
+let setupStream = null;
+let scanning = false;
+let scannerOpen = false;
+let cameraVersion = 0;
+let idleTimer = null;
+let successTimer = null;
+let lastScanTime = 0;
+let cameraMode = 'user';
+
+const video = $('camera');
+const canvas = $('canvas');
+
 const ctx = canvas.getContext('2d', {
   willReadFrequently: true
 });
 
-const input = document.getElementById('deviceKey');
-const status = document.getElementById('status');
-const button = document.getElementById('startButton');
+const input = $('deviceKey');
+const status = $('status');
+const button = $('startButton');
 
 try {
-  const savedKey = localStorage.getItem(STORAGE_KEY);
+
+  const savedKey =
+    localStorage.getItem(STORAGE_KEY);
 
   if (savedKey) {
     input.value = savedKey;
     status.textContent = '登録済み端末です';
   }
-} catch (error) {
-  status.textContent = '端末情報を保存できない環境です';
-}
+
+  const savedCamera =
+    localStorage.getItem(CAMERA_KEY);
+
+  if (
+    savedCamera === 'user' ||
+    savedCamera === 'environment'
+  ) {
+    cameraMode = savedCamera;
+  }
+
+} catch (error) {}
+
+/* API通信 */
 
 async function api(action, key, extra = {}) {
 
-  const response = await fetch(API_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'text/plain;charset=utf-8'
-    },
-    credentials: 'omit',
-    redirect: 'follow',
-    cache: 'no-store',
-    body: JSON.stringify({
-      action,
-      deviceKey: key,
-      ...extra
-    })
-  });
+  const controller = new AbortController();
 
-  if (!response.ok) {
-    throw new Error('通信エラー');
+  const timer = setTimeout(
+    () => controller.abort(), 25000
+  );
+
+  try {
+
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      credentials: 'omit',
+      redirect: 'follow',
+      cache: 'no-store',
+      signal: controller.signal,
+      body: JSON.stringify({
+        action,
+        deviceKey: key,
+        ...extra
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('通信エラー');
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(
+        result.message || '処理に失敗しました'
+      );
+    }
+
+    return result;
+
+  } finally {
+    clearTimeout(timer);
   }
-
-  const result = await response.json();
-
-  if (!result.success) {
-    throw new Error(result.message || '処理に失敗しました');
-  }
-
-  return result;
 }
+
+/* 受付開始 */
 
 async function start() {
 
   const key = input.value.trim();
 
   if (!/^[a-f0-9]{64}$/i.test(key)) {
-    status.textContent = '認証キーを確認してください';
+    status.textContent =
+      '認証キーを確認してください';
     return;
   }
 
   button.disabled = true;
+  $('setupButton').disabled = true;
 
   try {
-
-    status.textContent = 'カメラを準備中...';
-
-    await startCamera();
 
     status.textContent = '端末認証中...';
 
@@ -347,6 +631,7 @@ async function start() {
     const result = await api('getPhotoList', key);
 
     photos = [];
+    currentIndex = 0;
 
     for (let i = 0; i < result.photos.length; i++) {
 
@@ -354,54 +639,67 @@ async function start() {
         '写真を読み込み中 ' +
         (i + 1) + ' / ' + result.photos.length;
 
-      const data = await api('getPhoto', key, {
-        photoId: result.photos[i].id
-      });
+      try {
 
-      const image = new Image();
-      image.src = data.photo.dataUrl;
-      await image.decode();
+        const data = await api('getPhoto', key, {
+          photoId: result.photos[i].id
+        });
 
-      photos.push(data.photo.dataUrl);
+        const image = new Image();
+        image.src = data.photo.dataUrl;
+
+        await image.decode();
+
+        photos.push(data.photo.dataUrl);
+
+      } catch (error) {
+        // 読み込めない写真はスキップ
+      }
     }
 
     try {
       localStorage.setItem(STORAGE_KEY, key);
-    } catch (error) {
-      console.warn('端末情報を保存できませんでした');
-    }
+    } catch (error) {}
 
     input.value = '';
 
-    document.getElementById('panel').hidden = true;
-    document.getElementById('settings').hidden = false;
+    $('panel').hidden = true;
+    $('attendanceButton').hidden = false;
+    $('settings').hidden = false;
 
-    document.getElementById('indicator').innerHTML =
+    $('indicator').innerHTML =
       '<span class="dot"></span>受付中';
 
     showPhoto();
 
     clearInterval(photoTimer);
-    photoTimer = setInterval(showPhoto, 5000);
 
-    scanning = true;
-    requestAnimationFrame(scan);
+    photoTimer = setInterval(
+      showPhoto, 5000
+    );
 
   } catch (error) {
 
-    status.textContent = error.message;
+    status.textContent =
+      '受付を開始できませんでした。' +
+      error.message;
+
+  } finally {
+
     button.disabled = false;
-    stopCamera();
+    $('setupButton').disabled = false;
 
   }
 }
+
+/* 写真シャッフル */
 
 function showPhoto() {
 
   if (!photos.length) return;
 
-  const a = document.getElementById('photoA');
-  const b = document.getElementById('photoB');
+  const a = $('photoA');
+  const b = $('photoB');
 
   const next = activeLayer === 0 ? a : b;
   const previous = activeLayer === 0 ? b : a;
@@ -417,47 +715,166 @@ function showPhoto() {
     (currentIndex + 1) % photos.length;
 }
 
-async function startCamera() {
+/* QR読み取り画面を開く */
 
-  if (typeof jsQR !== 'function') {
-    throw new Error('QR読み取り機能を読み込めませんでした');
-  }
+function openScanner() {
 
-  if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error('カメラを利用できない環境です');
-  }
+  if (scannerOpen) return;
 
-  stream = await navigator.mediaDevices.getUserMedia({
-    audio: false,
-    video: {
-      facingMode: { ideal: 'user' },
-      width: { ideal: 1280 },
-      height: { ideal: 720 }
-    }
-  });
+  scannerOpen = true;
 
-  video.srcObject = stream;
-  await video.play();
+  $('scanner').hidden = false;
+  $('attendanceButton').hidden = true;
+
+  clearInterval(photoTimer);
+
+  switchCamera(cameraMode);
+
+  resetIdleTimer();
 }
+
+/* カメラ切り替え */
+
+async function switchCamera(mode) {
+
+  if (!scannerOpen) return;
+
+  const version = ++cameraVersion;
+
+  stopCamera();
+
+  cameraMode = mode;
+
+  $('frontButton').classList.toggle(
+    'active', mode === 'user'
+  );
+
+  $('backButton').classList.toggle(
+    'active', mode === 'environment'
+  );
+
+  $('frontButton').disabled = true;
+  $('backButton').disabled = true;
+
+  $('scanStatus').textContent =
+    'カメラを準備中...';
+
+  resetIdleTimer();
+
+  try {
+
+    if (typeof jsQR !== 'function') {
+      throw new Error(
+        'QR読み取り機能を読み込めませんでした'
+      );
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error(
+        'カメラを利用できない環境です'
+      );
+    }
+
+    const newStream =
+      await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { exact: mode },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        }
+      });
+
+    if (
+      version !== cameraVersion ||
+      !scannerOpen
+    ) {
+      newStream.getTracks().forEach(
+        track => track.stop()
+      );
+      return;
+    }
+
+    stream = newStream;
+
+    video.srcObject = stream;
+
+    video.classList.toggle(
+      'mirror', mode === 'user'
+    );
+
+    await video.play();
+
+    if (
+      version !== cameraVersion ||
+      !scannerOpen
+    ) return;
+
+    try {
+      localStorage.setItem(CAMERA_KEY, mode);
+    } catch (error) {}
+
+    $('scanStatus').textContent =
+      'QRコードをゆっくり近づけてね';
+
+    scanning = true;
+    lastScanTime = 0;
+
+    requestAnimationFrame(
+      now => scan(now, version)
+    );
+
+  } catch (error) {
+
+    if (
+      version !== cameraVersion ||
+      !scannerOpen
+    ) return;
+
+    stopCamera();
+
+    $('scanStatus').textContent =
+      'カメラを起動できません。' +
+      '使用許可や別のカメラを確認してください。';
+
+  } finally {
+
+    if (version === cameraVersion) {
+      $('frontButton').disabled = false;
+      $('backButton').disabled = false;
+    }
+  }
+}
+
+/* カメラ停止 */
 
 function stopCamera() {
 
   scanning = false;
 
   if (stream) {
-    stream.getTracks().forEach(track => track.stop());
+
+    stream.getTracks().forEach(
+      track => track.stop()
+    );
+
     stream = null;
   }
 
   video.srcObject = null;
 }
 
-function scan(now) {
+/* QR読み取り */
 
-  if (!scanning) return;
+function scan(now, version) {
 
   if (
-    !busy &&
+    !scanning ||
+    !scannerOpen ||
+    version !== cameraVersion
+  ) return;
+
+  if (
     now - lastScanTime >= 150 &&
     video.readyState >= 2 &&
     video.videoWidth > 0
@@ -480,14 +897,14 @@ function scan(now) {
       canvas.width, canvas.height
     );
 
-    const imageData = ctx.getImageData(
+    const data = ctx.getImageData(
       0, 0, canvas.width, canvas.height
     );
 
     const code = jsQR(
-      imageData.data,
-      canvas.width,
-      canvas.height,
+      data.data,
+      data.width,
+      data.height,
       { inversionAttempts: 'attemptBoth' }
     );
 
@@ -496,12 +913,17 @@ function scan(now) {
     }
   }
 
-  requestAnimationFrame(scan);
+  if (scanning) {
+
+    requestAnimationFrame(
+      next => scan(next, version)
+    );
+  }
 }
 
-function handleQr(value) {
+/* 道場生QRコードの形式確認 */
 
-  let key;
+function handleQr(value) {
 
   try {
 
@@ -511,69 +933,97 @@ function handleQr(value) {
     if (
       url.origin !== expected.origin ||
       url.pathname !== expected.pathname
-    ) {
-      return;
-    }
+    ) return;
 
-    key = url.searchParams.get('key');
+    const key = url.searchParams.get('key');
 
-    if (!key || !/^[a-f0-9]{64}$/i.test(key)) {
-      return;
-    }
+    if (
+      !key ||
+      !/^[a-f0-9]{64}$/i.test(key)
+    ) return;
 
-  } catch (error) {
-    return;
-  }
+    showSuccess();
 
-  if (
-    key === lastKey &&
-    Date.now() - lastKeyTime < 8000
-  ) {
-    return;
-  }
+  } catch (error) {}
+}
 
-  lastKey = key;
-  lastKeyTime = Date.now();
+/* 読み取り完了 */
 
-  busy = true;
+function showSuccess() {
 
-  document.getElementById('success').hidden = false;
+  scannerOpen = false;
+  cameraVersion++;
 
-  setTimeout(() => {
+  stopCamera();
 
-    document.getElementById('success').hidden = true;
+  clearTimeout(idleTimer);
 
-    busy = false;
+  $('scanner').hidden = true;
+  $('success').hidden = false;
+
+  clearTimeout(successTimer);
+
+  successTimer = setTimeout(() => {
+
+    $('success').hidden = true;
+
+    returnToStandby();
 
   }, 3000);
 }
 
-function resetDevice() {
+/* 30秒間操作がなければ戻る */
 
-  if (!confirm('端末の登録情報を解除しますか？')) {
-    return;
-  }
+function resetIdleTimer() {
 
-  stopCamera();
-  clearInterval(photoTimer);
+  clearTimeout(idleTimer);
 
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch (error) {}
+  if (!scannerOpen) return;
 
-  location.reload();
+  idleTimer = setTimeout(
+    closeScanner, 30000
+  );
 }
 
-window.addEventListener('pagehide', stopCamera);
+$('scanner').addEventListener(
+  'pointerdown', resetIdleTimer
+);
+
+/* 待ち受けに戻る */
+
+function closeScanner() {
+
+  scannerOpen = false;
+  cameraVersion++;
+
+  clearTimeout(idleTimer);
+
+  stopCamera();
+
+  $('scanner').hidden = true;
+
+  returnToStandby();
+}
+
+function returnToStandby() {
+
+  $('attendanceButton').hidden = false;
+
+  clearInterval(photoTimer);
+
+  showPhoto();
+
+  photoTimer = setInterval(
+    showPhoto, 5000
+  );
+}
+
+/* 館長専用端末登録QR */
+
 async function scanDeviceSetup() {
 
-  const setupVideo =
-    document.getElementById('setupCamera');
-
-  const setupButton =
-    document.getElementById('setupButton');
-
-  let setupStream = null;
+  const setupVideo = $('setupCamera');
+  const setupButton = $('setupButton');
 
   setupButton.disabled = true;
   button.disabled = true;
@@ -581,7 +1031,9 @@ async function scanDeviceSetup() {
   try {
 
     if (typeof jsQR !== 'function') {
-      throw new Error('QR読み取り機能を読み込めませんでした');
+      throw new Error(
+        'QR読み取り機能を読み込めませんでした'
+      );
     }
 
     setupStream =
@@ -609,57 +1061,68 @@ async function scanDeviceSetup() {
         willReadFrequently: true
       });
 
-    const key = await new Promise((resolve, reject) => {
+    const key = await new Promise(
+      (resolve, reject) => {
 
-      const deadline = Date.now() + 60000;
+        const deadline = Date.now() + 60000;
 
-      function read() {
+        function read() {
 
-        if (Date.now() > deadline) {
-          reject(new Error('読み取り時間を超過しました'));
-          return;
-        }
+          if (Date.now() > deadline) {
 
-        if (
-          setupVideo.readyState >= 2 &&
-          setupVideo.videoWidth > 0
-        ) {
+            reject(new Error(
+              '読み取り時間を超過しました'
+            ));
 
-          setupCanvas.width = setupVideo.videoWidth;
-          setupCanvas.height = setupVideo.videoHeight;
+            return;
+          }
 
-          setupCtx.drawImage(setupVideo, 0, 0);
+          if (
+            setupVideo.readyState >= 2 &&
+            setupVideo.videoWidth > 0
+          ) {
 
-          const data = setupCtx.getImageData(
-            0, 0,
-            setupCanvas.width,
-            setupCanvas.height
-          );
+            setupCanvas.width =
+              setupVideo.videoWidth;
 
-          const code = jsQR(
-            data.data,
-            data.width,
-            data.height
-          );
+            setupCanvas.height =
+              setupVideo.videoHeight;
 
-          if (code) {
-
-            const match = code.data.match(
-              /^DOJO-DEVICE:([a-f0-9]{64})$/i
+            setupCtx.drawImage(
+              setupVideo, 0, 0
             );
 
-            if (match) {
-              resolve(match[1]);
-              return;
+            const data = setupCtx.getImageData(
+              0, 0,
+              setupCanvas.width,
+              setupCanvas.height
+            );
+
+            const code = jsQR(
+              data.data,
+              data.width,
+              data.height
+            );
+
+            if (code) {
+
+              const match = code.data.match(
+                /^DOJO-DEVICE:([a-f0-9]{64})$/i
+              );
+
+              if (match) {
+                resolve(match[1]);
+                return;
+              }
             }
           }
+
+          setTimeout(read, 150);
         }
 
-        setTimeout(read, 150);
+        read();
       }
-
-      read();
-    });
+    );
 
     status.textContent = '端末認証中...';
 
@@ -676,9 +1139,12 @@ async function scanDeviceSetup() {
   } finally {
 
     if (setupStream) {
+
       setupStream.getTracks().forEach(
         track => track.stop()
       );
+
+      setupStream = null;
     }
 
     setupVideo.srcObject = null;
@@ -688,6 +1154,54 @@ async function scanDeviceSetup() {
     button.disabled = false;
   }
 }
+
+/* 端末登録解除 */
+
+function resetDevice() {
+
+  if (!confirm(
+    '端末の登録情報を解除しますか？'
+  )) return;
+
+  stopCamera();
+
+  clearInterval(photoTimer);
+  clearTimeout(idleTimer);
+  clearTimeout(successTimer);
+
+  try {
+
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(CAMERA_KEY);
+
+  } catch (error) {}
+
+  location.reload();
+}
+
+window.addEventListener('pagehide', () => {
+
+  scannerOpen = false;
+  cameraVersion++;
+
+  stopCamera();
+
+  if (setupStream) {
+
+    setupStream.getTracks().forEach(
+      track => track.stop()
+    );
+  }
+
+  clearInterval(photoTimer);
+  clearTimeout(idleTimer);
+  clearTimeout(successTimer);
+});
+
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+});
+
 </script>
 
 </body>
