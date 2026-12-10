@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>DOJO DEVICE AUTH</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 30px;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #f4f5f0;
+  color: #354a3b;
+  font-family: -apple-system, sans-serif;
+}
+
+.card {
+  width: 100%;
+  max-width: 480px;
+  background: white;
+  padding: 36px;
+  border-radius: 24px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.06);
+}
+
+h1 {
+  font-size: 24px;
+  text-align: center;
+  letter-spacing: 2px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #778078;
+  margin-bottom: 30px;
+}
+
+label {
+  display: block;
+  margin-bottom: 10px;
+}
+
+input {
+  width: 100%;
+  padding: 16px;
+  border: 1px solid #ccd3ca;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+  padding: 16px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #354a3b;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+}
+
+#status {
+  margin-top: 24px;
+  padding: 16px;
+  background: #f4f5f0;
+  border-radius: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.success {
+  color: #24834b;
+}
+
+.failure {
+  color: #b33a3a;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+  <h1>DOJO DEVICE AUTH</h1>
+
+  <div class="subtitle">
+    受付端末認証テスト
+  </div>
+
+  <label for="deviceKey">
+    端末認証キー
+  </label>
+
+  <input
+    id="deviceKey"
+    type="password"
+    placeholder="64文字の認証キー"
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false"
+  >
+
+  <button id="authButton" onclick="testAuth()">
+    認証テストを実行
+  </button>
+
+  <div id="status">
+    認証待機中
+  </div>
+
+</div>
+
+<script>
+
+const API_URL =
+  'https://script.google.com/macros/s/AKfycbzWsHpIm7tqaO_9zFy57qF_WmbFEbL9osyLbkVRkicHWR2jbShmVzqcG8g6RspAAKhp/exec';
+
+async function testAuth() {
+
+  const input =
+    document.getElementById('deviceKey');
+
+  const status =
+    document.getElementById('status');
+
+  const button =
+    document.getElementById('authButton');
+
+  const key = input.value.trim();
+
+  if (!/^[a-f0-9]{64}$/i.test(key)) {
+
+    status.textContent =
+      '64文字の認証キーを入力してください';
+
+    status.className = 'failure';
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = '認証中...';
+  status.className = '';
+
+  const controller = new AbortController();
+
+  const timeout = setTimeout(
+    () => controller.abort(), 20000
+  );
+
+  try {
+
+    const response = await fetch(API_URL, {
+      method: 'POST',
+
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+
+      credentials: 'omit',
+      redirect: 'follow',
+      signal: controller.signal,
+
+      body: JSON.stringify({
+        action: 'verifyDevice',
+        deviceKey: key
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('HTTP ' + response.status);
+    }
+
+    const result = await response.json();
+
+    if (result.success === true) {
+
+      status.textContent =
+        '✓ 端末認証成功！';
+
+      status.className = 'success';
+
+    } else {
+
+      status.textContent =
+        '端末認証に失敗しました';
+
+      status.className = 'failure';
+    }
+
+  } catch (error) {
+
+    status.textContent =
+      '通信エラー：' + error.message;
+
+    status.className = 'failure';
+
+  } finally {
+
+    clearTimeout(timeout);
+    input.value = '';
+    button.disabled = false;
+  }
+}
+
+</script>
+
+</body>
+</html>
