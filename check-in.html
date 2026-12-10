@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+ content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>DOJO CHECK-IN</title>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #202b23;
+  color: white;
+  font-family: -apple-system, sans-serif;
+  overflow: hidden;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.photo {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+}
+
+.photo.active {
+  opacity: 1;
+}
+
+.shade {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(
+    transparent 30%,
+    rgba(0,0,0,.7)
+  );
+}
+
+.message {
+  position: fixed;
+  bottom: 8%;
+  left: 6%;
+}
+
+.message small {
+  font-size: 13px;
+  letter-spacing: 4px;
+}
+
+.message h1 {
+  font-size: clamp(32px, 5vw, 70px);
+  font-weight: 500;
+  margin: 18px 0;
+}
+
+.message p {
+  font-size: 18px;
+}
+
+#camera {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#indicator {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  padding: 12px 20px;
+  border-radius: 30px;
+  background: rgba(0,0,0,.4);
+  font-size: 14px;
+}
+
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: #b5e5a2;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+
+.panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(90%, 440px);
+  padding: 36px;
+  background: #f5f5ef;
+  color: #354a3b;
+  border-radius: 24px;
+  text-align: center;
+  z-index: 20;
+}
+
+input, button {
+  width: 100%;
+  padding: 16px;
+  margin-top: 12px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+input {
+  border: 1px solid #ccd3ca;
+}
+
+button {
+  border: none;
+  background: #354a3b;
+  color: white;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+}
+
+#status {
+  margin-top: 18px;
+  font-size: 14px;
+}
+
+#success {
+  position: fixed;
+  inset: 0;
+  background: #f1f3eb;
+  color: #354a3b;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 30;
+}
+
+.checkmark {
+  font-size: 80px;
+  animation: appear .5s ease;
+}
+
+#success h1 {
+  font-size: 44px;
+}
+
+@keyframes appear {
+  from {
+    transform: scale(.5);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+#settings {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: auto;
+  padding: 10px 16px;
+  background: rgba(0,0,0,.4);
+  font-size: 12px;
+}
+
+</style>
+</head>
+
+<body>
+
+<img id="photoA" class="photo" alt="">
+<img id="photoB" class="photo" alt="">
+
+<div class="shade"></div>
+
+<div class="message">
+  <small>TOYOTA KOROMO DOJO</small>
+  <h1>今日も、一歩前へ。</h1>
+  <p>QRコードをかざしてください。</p>
+</div>
+
+<div id="indicator">
+  受付準備中
+</div>
+
+<video id="camera"
+  autoplay muted playsinline>
+</video>
+
+<canvas id="canvas" hidden></canvas>
+
+<div class="panel" id="panel">
+
+  <h2>DOJO CHECK-IN</h2>
+  <p>豊田挙母支部 受付システム</p>
+
+  <input
+    id="deviceKey"
+    type="password"
+    placeholder="端末認証キー"
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false"
+  >
+
+  <button id="startButton" onclick="start()">
+    受付を開始する
+  </button>
+
+  <div id="status">
+    受付準備中
+  </div>
+
+</div>
+
+<div id="success" hidden>
+  <div class="checkmark">✓</div>
+  <h1>読み取り成功！</h1>
+  <p>今日もよく来たね。</p>
+  <p>※ 出席登録はまだ行っていません</p>
+</div>
+
+<button id="settings" onclick="resetDevice()" hidden>
+  端末設定
+</button>
+
+<script>
+
+const API_URL =
+  'https://script.google.com/macros/s/AKfycbzWsHpIm7tqaO_9zFy57qF_WmbFEbL9osyLbkVRkicHWR2jbShmVzqcG8g6RspAAKhp/exec';
+
+const STORAGE_KEY = 'dojo_device_key';
+
+let photos = [];
+let currentIndex = 0;
+let activeLayer = 0;
+let photoTimer = null;
+let scanning = false;
+let busy = false;
+let stream = null;
+let lastScanTime = 0;
+let lastKey = '';
+let lastKeyTime = 0;
+
+const video = document.getElementById('camera');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d', {
+  willReadFrequently: true
+});
+
+const input = document.getElementById('deviceKey');
+const status = document.getElementById('status');
+const button = document.getElementById('startButton');
+
+try {
+  const savedKey = localStorage.getItem(STORAGE_KEY);
+
+  if (savedKey) {
+    input.value = savedKey;
+    status.textContent = '登録済み端末です';
+  }
+} catch (error) {
+  status.textContent = '端末情報を保存できない環境です';
+}
+
+async function api(action, key, extra = {}) {
+
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8'
+    },
+    credentials: 'omit',
+    redirect: 'follow',
+    cache: 'no-store',
+    body: JSON.stringify({
+      action,
+      deviceKey: key,
+      ...extra
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error('通信エラー');
+  }
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(result.message || '処理に失敗しました');
+  }
+
+  return result;
+}
+
+async function start() {
+
+  const key = input.value.trim();
+
+  if (!/^[a-f0-9]{64}$/i.test(key)) {
+    status.textContent = '認証キーを確認してください';
+    return;
+  }
+
+  button.disabled = true;
+
+  try {
+
+    status.textContent = 'カメラを準備中...';
+
+    await startCamera();
+
+    status.textContent = '端末認証中...';
+
+    await api('verifyDevice', key);
+
+    status.textContent = '写真一覧を取得中...';
+
+    const result = await api('getPhotoList', key);
+
+    photos = [];
+
+    for (let i = 0; i < result.photos.length; i++) {
+
+      status.textContent =
+        '写真を読み込み中 ' +
+        (i + 1) + ' / ' + result.photos.length;
+
+      const data = await api('getPhoto', key, {
+        photoId: result.photos[i].id
+      });
+
+      const image = new Image();
+      image.src = data.photo.dataUrl;
+      await image.decode();
+
+      photos.push(data.photo.dataUrl);
+    }
+
+    try {
+      localStorage.setItem(STORAGE_KEY, key);
+    } catch (error) {
+      console.warn('端末情報を保存できませんでした');
+    }
+
+    input.value = '';
+
+    document.getElementById('panel').hidden = true;
+    document.getElementById('settings').hidden = false;
+
+    document.getElementById('indicator').innerHTML =
+      '<span class="dot"></span>受付中';
+
+    showPhoto();
+
+    clearInterval(photoTimer);
+    photoTimer = setInterval(showPhoto, 5000);
+
+    scanning = true;
+    requestAnimationFrame(scan);
+
+  } catch (error) {
+
+    status.textContent = error.message;
+    button.disabled = false;
+    stopCamera();
+
+  }
+}
+
+function showPhoto() {
+
+  if (!photos.length) return;
+
+  const a = document.getElementById('photoA');
+  const b = document.getElementById('photoB');
+
+  const next = activeLayer === 0 ? a : b;
+  const previous = activeLayer === 0 ? b : a;
+
+  next.src = photos[currentIndex];
+
+  next.classList.add('active');
+  previous.classList.remove('active');
+
+  activeLayer = 1 - activeLayer;
+
+  currentIndex =
+    (currentIndex + 1) % photos.length;
+}
+
+async function startCamera() {
+
+  if (typeof jsQR !== 'function') {
+    throw new Error('QR読み取り機能を読み込めませんでした');
+  }
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error('カメラを利用できない環境です');
+  }
+
+  stream = await navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: {
+      facingMode: { ideal: 'user' },
+      width: { ideal: 1280 },
+      height: { ideal: 720 }
+    }
+  });
+
+  video.srcObject = stream;
+  await video.play();
+}
+
+function stopCamera() {
+
+  scanning = false;
+
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+
+  video.srcObject = null;
+}
+
+function scan(now) {
+
+  if (!scanning) return;
+
+  if (
+    !busy &&
+    now - lastScanTime >= 150 &&
+    video.readyState >= 2 &&
+    video.videoWidth > 0
+  ) {
+
+    lastScanTime = now;
+
+    const scale = Math.min(
+      1, 1280 / video.videoWidth
+    );
+
+    canvas.width =
+      Math.round(video.videoWidth * scale);
+
+    canvas.height =
+      Math.round(video.videoHeight * scale);
+
+    ctx.drawImage(
+      video, 0, 0,
+      canvas.width, canvas.height
+    );
+
+    const imageData = ctx.getImageData(
+      0, 0, canvas.width, canvas.height
+    );
+
+    const code = jsQR(
+      imageData.data,
+      canvas.width,
+      canvas.height,
+      { inversionAttempts: 'attemptBoth' }
+    );
+
+    if (code) {
+      handleQr(code.data);
+    }
+  }
+
+  requestAnimationFrame(scan);
+}
+
+function handleQr(value) {
+
+  let key;
+
+  try {
+
+    const url = new URL(value);
+    const expected = new URL(API_URL);
+
+    if (
+      url.origin !== expected.origin ||
+      url.pathname !== expected.pathname
+    ) {
+      return;
+    }
+
+    key = url.searchParams.get('key');
+
+    if (!key || !/^[a-f0-9]{64}$/i.test(key)) {
+      return;
+    }
+
+  } catch (error) {
+    return;
+  }
+
+  if (
+    key === lastKey &&
+    Date.now() - lastKeyTime < 8000
+  ) {
+    return;
+  }
+
+  lastKey = key;
+  lastKeyTime = Date.now();
+
+  busy = true;
+
+  document.getElementById('success').hidden = false;
+
+  setTimeout(() => {
+
+    document.getElementById('success').hidden = true;
+
+    busy = false;
+
+  }, 3000);
+}
+
+function resetDevice() {
+
+  if (!confirm('端末の登録情報を解除しますか？')) {
+    return;
+  }
+
+  stopCamera();
+  clearInterval(photoTimer);
+
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (error) {}
+
+  location.reload();
+}
+
+window.addEventListener('pagehide', stopCamera);
+
+</script>
+
+</body>
+</html>
