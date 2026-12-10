@@ -226,7 +226,15 @@ button:disabled {
   <button id="startButton" onclick="start()">
     受付を開始する
   </button>
+<button id="setupButton" onclick="scanDeviceSetup()">
+  端末登録QRコードを読み取る
+</button>
 
+<video id="setupCamera"
+  autoplay muted playsinline
+  hidden
+  style="width:100%; margin-top:16px; border-radius:12px;">
+</video>
   <div id="status">
     受付準備中
   </div>
@@ -557,7 +565,129 @@ function resetDevice() {
 }
 
 window.addEventListener('pagehide', stopCamera);
+async function scanDeviceSetup() {
 
+  const setupVideo =
+    document.getElementById('setupCamera');
+
+  const setupButton =
+    document.getElementById('setupButton');
+
+  let setupStream = null;
+
+  setupButton.disabled = true;
+  button.disabled = true;
+
+  try {
+
+    if (typeof jsQR !== 'function') {
+      throw new Error('QR読み取り機能を読み込めませんでした');
+    }
+
+    setupStream =
+      await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: 'user' },
+          width: { ideal: 1280 }
+        }
+      });
+
+    setupVideo.hidden = false;
+    setupVideo.srcObject = setupStream;
+
+    await setupVideo.play();
+
+    status.textContent =
+      '館長専用QRコードをかざしてください';
+
+    const setupCanvas =
+      document.createElement('canvas');
+
+    const setupCtx =
+      setupCanvas.getContext('2d', {
+        willReadFrequently: true
+      });
+
+    const key = await new Promise((resolve, reject) => {
+
+      const deadline = Date.now() + 60000;
+
+      function read() {
+
+        if (Date.now() > deadline) {
+          reject(new Error('読み取り時間を超過しました'));
+          return;
+        }
+
+        if (
+          setupVideo.readyState >= 2 &&
+          setupVideo.videoWidth > 0
+        ) {
+
+          setupCanvas.width = setupVideo.videoWidth;
+          setupCanvas.height = setupVideo.videoHeight;
+
+          setupCtx.drawImage(setupVideo, 0, 0);
+
+          const data = setupCtx.getImageData(
+            0, 0,
+            setupCanvas.width,
+            setupCanvas.height
+          );
+
+          const code = jsQR(
+            data.data,
+            data.width,
+            data.height
+          );
+
+          if (code) {
+
+            const match = code.data.match(
+              /^DOJO-DEVICE:([a-f0-9]{64})$/i
+            );
+
+            if (match) {
+              resolve(match[1]);
+              return;
+            }
+          }
+        }
+
+        setTimeout(read, 150);
+      }
+
+      read();
+    });
+
+    status.textContent = '端末認証中...';
+
+    await api('verifyDevice', key);
+
+    input.value = key;
+
+    status.textContent = '端末登録成功！';
+
+  } catch (error) {
+
+    status.textContent = error.message;
+
+  } finally {
+
+    if (setupStream) {
+      setupStream.getTracks().forEach(
+        track => track.stop()
+      );
+    }
+
+    setupVideo.srcObject = null;
+    setupVideo.hidden = true;
+
+    setupButton.disabled = false;
+    button.disabled = false;
+  }
+}
 </script>
 
 </body>
