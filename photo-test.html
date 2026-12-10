@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>DOJO PHOTO TEST</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #151b17;
+  color: white;
+  font-family: -apple-system, sans-serif;
+}
+
+.photo {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+}
+
+.photo.active {
+  opacity: 1;
+}
+
+.shade {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(
+    transparent 45%,
+    rgba(0,0,0,.65)
+  );
+}
+
+.message {
+  position: fixed;
+  bottom: 7%;
+  left: 6%;
+}
+
+.message small {
+  letter-spacing: 4px;
+  font-size: 13px;
+}
+
+.message h1 {
+  font-size: clamp(30px, 5vw, 64px);
+  font-weight: 500;
+  margin: 16px 0;
+}
+
+.message p {
+  font-size: 18px;
+}
+
+.panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(90%, 420px);
+  background: #f5f5ef;
+  color: #354a3b;
+  padding: 32px;
+  border-radius: 24px;
+  text-align: center;
+  z-index: 10;
+}
+
+input, button {
+  width: 100%;
+  padding: 16px;
+  margin-top: 12px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+input {
+  border: 1px solid #ccc;
+}
+
+button {
+  border: none;
+  background: #354a3b;
+  color: white;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+}
+
+#status {
+  margin-top: 18px;
+  font-size: 14px;
+}
+
+#counter {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  background: rgba(0,0,0,.4);
+  padding: 10px 18px;
+  border-radius: 30px;
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<img id="photoA" class="photo" alt="">
+<img id="photoB" class="photo" alt="">
+
+<div class="shade"></div>
+
+<div class="message">
+  <small>TOYOTA KOROMO DOJO</small>
+  <h1>今日も、一歩前へ。</h1>
+  <p>QRコードをかざしてください。</p>
+</div>
+
+<div id="counter"></div>
+
+<div class="panel" id="panel">
+
+  <h2>DOJO PHOTO TEST</h2>
+  <p>写真シャッフル表示テスト</p>
+
+  <input
+    id="deviceKey"
+    type="password"
+    placeholder="端末認証キー"
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false"
+  >
+
+  <button id="startButton" onclick="start()">
+    写真の読み込みを開始
+  </button>
+
+  <div id="status">読み込み待機中</div>
+
+</div>
+
+<script>
+
+const API_URL =
+  'https://script.google.com/macros/s/AKfycbzWsHpIm7tqaO_9zFy57qF_WmbFEbL9osyLbkVRkicHWR2jbShmVzqcG8g6RspAAKhp/exec';
+
+let photos = [];
+let currentIndex = 0;
+let activeLayer = 0;
+
+async function api(action, key, extra = {}) {
+
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8'
+    },
+    credentials: 'omit',
+    redirect: 'follow',
+    cache: 'no-store',
+    body: JSON.stringify({
+      action: action,
+      deviceKey: key,
+      ...extra
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error('通信エラー');
+  }
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(result.message);
+  }
+
+  return result;
+}
+
+async function start() {
+
+  const input = document.getElementById('deviceKey');
+  const status = document.getElementById('status');
+  const button = document.getElementById('startButton');
+
+  const key = input.value.trim();
+
+  if (!/^[a-f0-9]{64}$/i.test(key)) {
+    status.textContent = '認証キーを確認してください';
+    return;
+  }
+
+  button.disabled = true;
+  photos = [];
+
+  try {
+
+    status.textContent = '写真一覧を取得中...';
+
+    const result = await api('getPhotoList', key);
+
+    if (result.photos.length === 0) {
+      throw new Error('写真がありません');
+    }
+
+    for (let i = 0; i < result.photos.length; i++) {
+
+      status.textContent =
+        '写真を読み込み中 ' +
+        (i + 1) + ' / ' + result.photos.length;
+
+      const data = await api('getPhoto', key, {
+        photoId: result.photos[i].id
+      });
+
+      const image = new Image();
+      image.src = data.photo.dataUrl;
+      await image.decode();
+
+      photos.push(data.photo.dataUrl);
+    }
+
+    input.value = '';
+
+    document.getElementById('panel').hidden = true;
+
+    showPhoto();
+
+    setInterval(showPhoto, 5000);
+
+  } catch (error) {
+
+    photos = [];
+    status.textContent = error.message;
+    button.disabled = false;
+
+  } finally {
+
+    input.value = '';
+  }
+}
+
+function showPhoto() {
+
+  if (!photos.length) return;
+
+  const a = document.getElementById('photoA');
+  const b = document.getElementById('photoB');
+
+  const next = activeLayer === 0 ? a : b;
+  const previous = activeLayer === 0 ? b : a;
+
+  next.src = photos[currentIndex];
+
+  next.classList.add('active');
+  previous.classList.remove('active');
+
+  document.getElementById('counter').textContent =
+    (currentIndex + 1) + ' / ' + photos.length;
+
+  activeLayer = 1 - activeLayer;
+
+  currentIndex =
+    (currentIndex + 1) % photos.length;
+}
+
+</script>
+
+</body>
+</html>
