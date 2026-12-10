@@ -1201,7 +1201,36 @@ window.addEventListener('pagehide', () => {
 window.addEventListener('pageshow', event => {
   if (event.persisted) location.reload();
 });
+/* 保存済み端末の自動受付開始 */
 
+window.addEventListener('load', () => {
+
+  try {
+
+    const savedKey =
+      localStorage.getItem(STORAGE_KEY);
+
+    if (
+      savedKey &&
+      /^[a-f0-9]{64}$/i.test(savedKey)
+    ) {
+
+      input.value = savedKey;
+
+      status.textContent =
+        '受付を自動起動しています...';
+
+      start();
+    }
+
+  } catch (error) {
+
+    status.textContent =
+      '端末登録を行ってください';
+
+  }
+
+});
 </script>
 
 </body>
