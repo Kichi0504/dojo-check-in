@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DOJO CAMERA TEST</title>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 24px;
+  background: #f4f5f0;
+  color: #263b32;
+  font-family: -apple-system, sans-serif;
+  text-align: center;
+}
+
+h1 {
+  font-size: 26px;
+  letter-spacing: 3px;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  color: #778078;
+  margin-bottom: 24px;
+}
+
+.camera {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  margin: auto;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #263b32;
+  aspect-ratio: 16 / 9;
+}
+
+video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.guide {
+  position: absolute;
+  width: 45%;
+  aspect-ratio: 1;
+  max-height: 85%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 3px solid rgba(255,255,255,.8);
+  border-radius: 20px;
+  pointer-events: none;
+}
+
+.buttons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0;
+}
+
+button {
+  padding: 16px 24px;
+  border: 0;
+  border-radius: 12px;
+  background: #263b32;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+}
+
+#status {
+  padding: 18px;
+  max-width: 720px;
+  margin: auto;
+  background: white;
+  border-radius: 16px;
+  font-size: 18px;
+}
+
+.success {
+  color: #24834b;
+}
+
+#error {
+  color: #b33a3a;
+  overflow-wrap: anywhere;
+}
+
+#count {
+  margin-top: 18px;
+  color: #778078;
+}
+
+canvas {
+  display: none;
+}
+</style>
+</head>
+
+<body>
+
+<h1>DOJO CAMERA TEST</h1>
+<div class="subtitle">QRコード読み取り検証</div>
+
+<div class="camera">
+  <video id="video" autoplay muted playsinline></video>
+  <div class="guide"></div>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<div class="buttons">
+  <button onclick="startCamera('user')">
+    インカメラ
+  </button>
+  <button onclick="startCamera('environment')">
+    アウトカメラ
+  </button>
+  <button onclick="stopCamera()">
+    停止
+  </button>
+</div>
+
+<div id="status">
+  カメラを選択してください
+</div>
+
+<p id="error"></p>
+<div id="count">読み取り成功：0回</div>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d', {
+  willReadFrequently: true
+});
+
+const status = document.getElementById('status');
+const error = document.getElementById('error');
+
+let stream = null;
+let animationId = null;
+let running = false;
+let starting = false;
+let lastCode = '';
+let lastSeen = 0;
+let count = 0;
+
+async function startCamera(mode) {
+  if (starting) return;
+
+  stopCamera();
+  starting = true;
+  error.textContent = '';
+  status.textContent = 'カメラ起動中...';
+
+  document.querySelectorAll('button').forEach(
+    b => b.disabled = true
+  );
+
+  try {
+    if (typeof jsQR !== 'function') {
+      throw new Error('QR解析ライブラリを読み込めません');
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error('カメラを利用できない環境です');
+    }
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { exact: mode },
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      }
+    });
+
+    video.srcObject = stream;
+    await video.play();
+
+    video.style.transform =
+      mode === 'user' ? 'scaleX(-1)' : 'none';
+
+    running = true;
+    status.textContent = 'QRコードをかざしてください';
+    scan();
+
+  } catch (e) {
+    stopCamera();
+    status.textContent = 'カメラを起動できませんでした';
+    error.textContent = e.name + ': ' + e.message;
+
+  } finally {
+    starting = false;
+    document.querySelectorAll('button').forEach(
+      b => b.disabled = false
+    );
+  }
+}
+
+function scan() {
+  if (!running) return;
+
+  if (video.readyState >= 2 && video.videoWidth) {
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    ctx.drawImage(
+      video, 0, 0, canvas.width, canvas.height
+    );
+
+    const frame = ctx.getImageData(
+      0, 0, canvas.width, canvas.height
+    );
+
+    const code = jsQR(
+      frame.data,
+      frame.width,
+      frame.height,
+      { inversionAttempts: 'attemptBoth' }
+    );
+
+    const now = Date.now();
+
+    if (code) {
+      if (code.data !== lastCode) {
+        count++;
+        lastCode = code.data;
+
+        status.textContent = '✓ QRコード読み取り成功！';
+        status.className = 'success';
+
+        document.getElementById('count').textContent =
+          '読み取り成功：' + count + '回';
+      }
+
+      lastSeen = now;
+
+    } else if (now - lastSeen > 1500) {
+      lastCode = '';
+      status.textContent = 'QRコードをかざしてください';
+      status.className = '';
+    }
+  }
+
+  animationId = requestAnimationFrame(scan);
+}
+
+function stopCamera() {
+  running = false;
+
+  if (animationId !== null) {
+    cancelAnimationFrame(animationId);
+    animationId = null;
+  }
+
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+
+  video.srcObject = null;
+  lastCode = '';
+  status.className = '';
+  status.textContent = 'カメラ停止中';
+}
+
+window.addEventListener('pagehide', stopCamera);
+</script>
+
+</body>
+</html>
