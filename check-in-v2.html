@@ -1233,5 +1233,572 @@ window.addEventListener('load', () => {
 });
 </script>
 
+<style>
+#growthScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: white;
+  color: #36596f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: -apple-system, sans-serif;
+}
+
+#growthScreen[hidden] {
+  display: none !important;
+}
+
+.growthBrand {
+  font-size: 12px;
+  letter-spacing: 5px;
+  color: #7596ab;
+}
+
+.growthWelcome {
+  font-size: clamp(20px, 3vw, 32px);
+  margin: 12px 0;
+}
+
+#growthName {
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 600;
+}
+
+#growthGrade {
+  background: #edf5fa;
+  border-radius: 30px;
+  padding: 5px 24px;
+  margin: 8px;
+}
+
+.growthMountain {
+  position: relative;
+  width: min(75vw, 760px);
+  height: 35vh;
+}
+
+.growthMountain svg,
+#growthFireworks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.growthNumbers {
+  display: flex;
+  width: min(75vw, 650px);
+  margin: 10px 0;
+}
+
+.growthNumbers > div {
+  flex: 1;
+  font-size: 14px;
+}
+
+.growthNumbers > div + div {
+  border-left: 1px solid #e4edf3;
+}
+
+.growthNumbers strong {
+  font-size: clamp(36px, 7vh, 64px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+#growthAchievement {
+  color: #bd963d;
+  font-size: 26px;
+  font-weight: 600;
+  min-height: 32px;
+}
+
+.growthTrack {
+  width: min(65vw, 600px);
+  height: 7px;
+  background: #edf4f8;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+#growthFill {
+  height: 100%;
+  background: #87b5cf;
+  transition: width 1s ease;
+}
+
+#growthCount {
+  font-size: 13px;
+  margin: 8px;
+}
+
+#growthMessage {
+  font-size: 15px;
+  margin: 12px;
+}
+
+#growthTestButtons {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  display: flex;
+  gap: 8px;
+  z-index: 15;
+}
+
+#growthTestButtons button {
+  background: #36596f;
+  color: white;
+  font-size: 12px;
+  padding: 10px 15px;
+}
+</style>
+
+<div id="growthTestButtons">
+  <button onclick="previewGrowth(false)">
+    通常演出テスト
+  </button>
+
+  <button onclick="previewGrowth(true)">
+    花火テスト
+  </button>
+</div>
+
+<div id="growthScreen" hidden>
+
+  <div class="growthBrand">
+    TOYOTA KOROMO
+  </div>
+
+  <div class="growthWelcome">
+    今日も来てくれてありがとう
+  </div>
+
+  <div id="growthName">テスト道場生 さん</div>
+  <div id="growthGrade">二級</div>
+
+  <div class="growthMountain">
+
+    <svg viewBox="0 0 520 240">
+
+      <defs>
+        <radialGradient id="growthGold">
+          <stop stop-color="#f3cb68"
+                stop-opacity=".95"/>
+          <stop offset="1"
+                stop-color="#ffe9a3"
+                stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <path
+        d="M0 240 L112 115 L180 176
+           L370 65 L520 240Z"
+        fill="#e4f0f7"/>
+
+      <path
+        d="M0 240 L100 164 L192 198
+           L370 110 L520 240Z"
+        fill="#d0e5f1"/>
+
+      <path
+        d="M0 240 L105 216 L240 227
+           L402 190 L520 240Z"
+        fill="#b8d8eb"/>
+
+      <path id="growthTrail"
+        d="M75 232
+           C75 205 224 231 220 196
+           S172 168 265 140
+           S380 110 370 65"
+        fill="none"
+        stroke="white"
+        stroke-width="10"
+        stroke-linecap="round"/>
+
+      <path id="growthWalked"
+        d="M75 232
+           C75 205 224 231 220 196
+           S172 168 265 140
+           S380 110 370 65"
+        fill="none"
+        stroke="#87b5cf"
+        stroke-width="7"
+        stroke-linecap="round"/>
+
+      <circle id="growthSummit"
+        cx="370" cy="65" r="45"
+        fill="url(#growthGold)"
+        opacity="0"/>
+
+      <path id="growthFlag"
+        d="M370 65 V45 L396 52 L370 59"
+        fill="#87b5cf"
+        stroke="#87b5cf"
+        stroke-width="2"/>
+
+      <circle id="growthHalo"
+        r="30"
+        fill="url(#growthGold)"
+        opacity="0"/>
+
+      <circle id="growthMarker"
+        r="7"
+        fill="#6c9ebc"
+        stroke="white"
+        stroke-width="3"/>
+
+      <circle id="growthSpark"
+        r="13"
+        fill="url(#growthGold)"
+        opacity="0"/>
+
+    </svg>
+
+    <canvas id="growthFireworks"></canvas>
+
+  </div>
+
+  <div id="growthAchievement"></div>
+
+  <div class="growthNumbers">
+
+    <div>
+      これまでの積み重ね<br>
+      <strong id="growthTotal">51</strong> 回
+    </div>
+
+    <div>
+      次の昇級まで<br>
+      あと <strong id="growthRemaining">27</strong> 回
+    </div>
+
+  </div>
+
+  <div class="growthTrack">
+    <div id="growthFill"></div>
+  </div>
+
+  <div id="growthCount">13 / 40 回</div>
+
+  <div id="growthMessage">
+    今日の一歩が、未来の自分をつくる。
+  </div>
+
+  <small style="color:#8b9ca6">
+    演出テスト中・出席履歴は変更しません
+  </small>
+
+</div>
+
+<script>
+
+let growthPlaying = false;
+
+function previewGrowth(goal) {
+
+  if (growthPlaying) return;
+
+  growthPlaying = true;
+
+  const g = id => document.getElementById(id);
+
+  const screen = g('growthScreen');
+
+  screen.hidden = false;
+
+  const before = goal ? 39 : 13;
+  const after = before + 1;
+  const total = goal ? 77 : 51;
+  const required = 40;
+
+  const path = g('growthTrail');
+  const length = path.getTotalLength();
+
+  const fireCanvas = g('growthFireworks');
+
+  fireCanvas.width = 1040;
+  fireCanvas.height = 480;
+
+  const fireCtx = fireCanvas.getContext('2d');
+
+  let particles = [];
+  let fired = new Set();
+  let reached = false;
+
+  g('growthTotal').textContent = total;
+
+  g('growthRemaining').textContent =
+    required - before;
+
+  g('growthCount').textContent =
+    before + ' / 40 回';
+
+  g('growthFill').style.width =
+    before / required * 100 + '%';
+
+  g('growthFill').style.background = '#87b5cf';
+
+  g('growthAchievement').textContent = '';
+
+  g('growthMessage').textContent =
+    '今日の一歩が、未来の自分をつくる。';
+
+  g('growthSummit').setAttribute('opacity', 0);
+  g('growthHalo').setAttribute('opacity', 0);
+  g('growthSpark').setAttribute('opacity', 0);
+
+  g('growthFlag').setAttribute('fill', '#87b5cf');
+  g('growthFlag').setAttribute('stroke', '#87b5cf');
+
+  g('growthWalked').setAttribute(
+    'stroke', '#87b5cf'
+  );
+
+  function position(progress) {
+
+    const point =
+      path.getPointAtLength(length * progress);
+
+    ['growthMarker', 'growthHalo'].forEach(id => {
+
+      g(id).setAttribute('cx', point.x);
+      g(id).setAttribute('cy', point.y);
+
+    });
+
+    g('growthWalked').setAttribute(
+      'stroke-dasharray',
+      length * progress + ' ' + length
+    );
+
+  }
+
+  position(before / required);
+
+  function burst(x, y) {
+
+    for (let i = 0; i < 90; i++) {
+
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1 + Math.random() * 4.5;
+
+      particles.push({
+
+        x,
+        y,
+
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+
+        life: 1,
+
+        color: [
+          '#cda34e',
+          '#e9bf60',
+          '#ffe19a',
+          '#fff0b8'
+        ][i % 4]
+
+      });
+
+    }
+
+  }
+
+  const startTime = performance.now();
+
+  function animate(now) {
+
+    const t = now - startTime;
+
+    fireCtx.clearRect(
+      0, 0,
+      fireCanvas.width,
+      fireCanvas.height
+    );
+
+    if (t < 2200) {
+
+      const progress = Math.max(
+        0, Math.min(1, (t - 1100) / 1100)
+      );
+
+      const current =
+        (before + progress) / required;
+
+      position(current);
+
+      const spark = path.getPointAtLength(
+        length * current *
+        Math.min(1, t / 1800)
+      );
+
+      g('growthSpark').setAttribute('cx', spark.x);
+      g('growthSpark').setAttribute('cy', spark.y);
+      g('growthSpark').setAttribute('opacity', 1);
+
+    }
+
+    if (t >= 2200 && !reached) {
+
+      reached = true;
+
+      position(after / required);
+
+      g('growthSpark').setAttribute('opacity', 0);
+
+      g('growthTotal').textContent = total + 1;
+
+      g('growthRemaining').textContent =
+        required - after;
+
+      g('growthCount').textContent =
+        after + ' / 40 回';
+
+      g('growthFill').style.width =
+        after / required * 100 + '%';
+
+      if (goal) {
+
+        g('growthSummit').setAttribute('opacity', 1);
+
+        g('growthFlag').setAttribute(
+          'fill', '#e6bd60'
+        );
+
+        g('growthFlag').setAttribute(
+          'stroke', '#c99a40'
+        );
+
+        g('growthWalked').setAttribute(
+          'stroke', '#e6bd60'
+        );
+
+        g('growthFill').style.background =
+          '#e6bd60';
+
+        g('growthAchievement').textContent =
+          '必要出席回数 達成！';
+
+        g('growthMessage').textContent =
+          'この積み重ねが、次の挑戦につながる。';
+
+      }
+
+    }
+
+    if (reached) {
+
+      const fade = Math.min(
+        1, (t - 2200) / 1600
+      );
+
+      g('growthHalo').setAttribute(
+        'opacity', 1 - fade
+      );
+
+      g('growthHalo').setAttribute(
+        'r', 20 + fade * 45
+      );
+
+    }
+
+    if (goal) {
+
+      const launches = [
+
+        [2500, 720, 80],
+        [2900, 300, 120],
+        [3400, 900, 140],
+        [3900, 510, 60],
+        [4500, 170, 95]
+
+      ];
+
+      launches.forEach(([at, x, y], i) => {
+
+        if (t >= at - 350 && t < at) {
+
+          const yy =
+            390 + (y - 390) *
+            (t - at + 350) / 350;
+
+          fireCtx.strokeStyle = '#d9ae55';
+          fireCtx.lineWidth = 2;
+
+          fireCtx.beginPath();
+          fireCtx.moveTo(x, yy + 20);
+          fireCtx.lineTo(x, yy);
+          fireCtx.stroke();
+
+        }
+
+        if (t >= at && !fired.has(i)) {
+
+          fired.add(i);
+          burst(x, y);
+
+        }
+
+      });
+
+      particles.forEach(p => {
+
+        fireCtx.globalAlpha = Math.max(0, p.life);
+
+        fireCtx.strokeStyle = p.color;
+        fireCtx.lineWidth = 2;
+
+        fireCtx.beginPath();
+        fireCtx.moveTo(p.x, p.y);
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        p.vx *= .988;
+        p.vy = p.vy * .988 + .025;
+
+        fireCtx.lineTo(p.x, p.y);
+        fireCtx.stroke();
+
+        p.life -= .009;
+
+      });
+
+      fireCtx.globalAlpha = 1;
+
+      particles = particles.filter(
+        p => p.life > 0
+      );
+
+    }
+
+    if (t < (goal ? 12000 : 8000)) {
+
+      requestAnimationFrame(animate);
+
+    } else {
+
+      fireCtx.clearRect(0, 0, 1040, 480);
+
+      screen.hidden = true;
+
+      growthPlaying = false;
+
+    }
+
+  }
+
+  requestAnimationFrame(animate);
+
+}
+
+</script>
+
 </body>
 </html>
