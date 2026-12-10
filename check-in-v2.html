@@ -1890,6 +1890,320 @@ window.addEventListener('pageshow',event=>{
 });
 
 </script>
+  
+<script>
+
+/* =====================================
+   DOJO CHECK-IN V2.5
+   本番出席登録機能
+===================================== */
+
+$('version').textContent =
+  'V2.5 出席登録対応';
+
+$('testNote').textContent = '';
+
+$('demoTools').style.display = 'none';
+
+/* 出席登録処理 */
+
+handleQr = async function(value) {
+
+  if (
+    processing ||
+    growthPlaying ||
+    !scannerOpen ||
+    !scanning
+  ) return;
+
+  let qrKey;
+
+  try {
+
+    const url = new URL(value);
+    const expected = new URL(API_URL);
+
+    if (
+      url.origin !== expected.origin ||
+      url.pathname !== expected.pathname
+    ) return;
+
+    qrKey = url.searchParams.get('key');
+
+    if (!validKey(qrKey)) return;
+
+  } catch (error) {
+    return;
+  }
+
+  processing = true;
+
+  const version = ++cameraVersion;
+
+  stopCamera();
+  clearTimeout(idleTimer);
+
+  $('closeButton').disabled = true;
+  $('frontButton').disabled = true;
+  $('backButton').disabled = true;
+
+  $('scanStatus').textContent =
+    '出席を登録しています...';
+
+  try {
+
+    if (!validKey(deviceKey)) {
+      throw new Error('端末認証情報がありません');
+    }
+
+    const result = await api(
+      'recordAttendance',
+      deviceKey,
+      { qrKey }
+    );
+
+    if (
+      version !== cameraVersion ||
+      !scannerOpen
+    ) return;
+
+    const before = result.before;
+    const after = result.after;
+
+    /* 同日登録済みの場合 */
+
+    if (result.duplicate === true) {
+
+      showAttendanceNotice(
+        after || before,
+        '今日の出席は登録済みです',
+        '今日も一緒に頑張ろう！',
+        3000,
+        true
+      );
+
+      return;
+
+    }
+
+    /* 登録結果の確認 */
+
+    if (result.recorded !== true) {
+      throw new Error('登録結果を確認できません');
+    }
+
+    const validNumbers = student =>
+      student &&
+      [
+        student.totalAttendance,
+        student.gradeAttendance,
+        student.requiredAttendance,
+        student.remainingAttendance
+      ].every(Number.isFinite);
+
+    const updated =
+      result.updated === true &&
+      validNumbers(before) &&
+      validNumbers(after) &&
+      after.totalAttendance ===
+        before.totalAttendance + 1 &&
+      after.gradeAttendance ===
+        before.gradeAttendance + 1 &&
+      after.requiredAttendance ===
+        before.requiredAttendance &&
+      after.remainingAttendance ===
+        Math.max(
+          0,
+          before.remainingAttendance - 1
+        );
+
+    /* 集計反映が遅れている場合 */
+
+    if (!updated) {
+
+      showAttendanceNotice(
+        after || before,
+        '出席登録は完了しました',
+        '回数は集計後に反映されます。',
+        5000,
+        true
+      );
+
+      return;
+
+    }
+
+    /* 必要出席回数の達成判定 */
+
+    const goal =
+      result.achievedToday === true &&
+      before.requiredAttendance > 0 &&
+      before.remainingAttendance > 0 &&
+      after.remainingAttendance === 0;
+
+    /* 実際の集計数値でアニメーション */
+
+    scannerOpen = false;
+
+    $('scanner').hidden = true;
+
+    showGrowth(before, after, goal);
+
+  } catch (error) {
+
+    console.error(
+      '出席登録結果確認エラー',
+      error.message
+    );
+
+    $('growthScreen').hidden = true;
+
+    growthVersion++;
+
+    showAttendanceNotice(
+      null,
+      '登録結果を確認できませんでした',
+      '館長に確認してください。',
+      8000,
+      false
+    );
+
+  } finally {
+
+    processing = false;
+
+    $('closeButton').disabled = false;
+    $('frontButton').disabled = false;
+    $('backButton').disabled = false;
+
+  }
+
+};
+
+
+/* =====================================
+   登録済み・集計待ち・エラー画面
+===================================== */
+
+function showAttendanceNotice(
+  student,
+  heading,
+  message,
+  duration,
+  success
+) {
+
+  scannerOpen = false;
+  growthPlaying = true;
+
+  stopCamera();
+
+  clearTimeout(idleTimer);
+  clearInterval(photoTimer);
+
+  $('scanner').hidden = true;
+  $('attendanceButton').hidden = true;
+  $('demoTools').hidden = true;
+
+  const screen = document.createElement('div');
+
+  screen.style.cssText = `
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: white;
+    color: #36596f;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 30px;
+    gap: 22px;
+    font-family: -apple-system,
+      "Hiragino Sans", sans-serif;
+  `;
+
+  const brand = document.createElement('div');
+
+  brand.textContent = 'TOYOTA KOROMO';
+
+  brand.style.cssText = `
+    font-size: 12px;
+    letter-spacing: 5px;
+    color: #7596ab;
+  `;
+
+  const symbol = document.createElement('div');
+
+  symbol.textContent = success ? '✓' : '!';
+
+  symbol.style.cssText = `
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: #edf5fa;
+    color: #87b5cf;
+    font-size: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  `;
+
+  const title = document.createElement('div');
+
+  title.textContent = heading;
+
+  title.style.cssText = `
+    font-size: clamp(22px, 4vw, 36px);
+    font-weight: 500;
+  `;
+
+  const name = document.createElement('div');
+
+  name.textContent =
+    student && student.name
+      ? student.name + ' さん'
+      : '';
+
+  name.style.cssText = `
+    font-size: clamp(26px, 5vw, 44px);
+    font-weight: 600;
+  `;
+
+  const detail = document.createElement('div');
+
+  detail.textContent = message;
+
+  detail.style.cssText = `
+    font-size: 18px;
+    color: #7596ab;
+  `;
+
+  screen.append(
+    brand,
+    symbol,
+    title,
+    name,
+    detail
+  );
+
+  document.body.appendChild(screen);
+
+  setTimeout(() => {
+
+    screen.remove();
+
+    growthPlaying = false;
+
+    returnToStandby();
+
+  }, duration);
+
+}
+
+</script>
+
 </body>
 </html>
 
