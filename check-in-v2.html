@@ -1,20 +1,1895 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><title>DOJO CHECK-IN</title><script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script><style>
-*{box-sizing:border-box}body{margin:0;background:#202b23;color:white;font-family:-apple-system,sans-serif;overflow:hidden}[hidden]{display:none!important}button,input{font:inherit}button{border:0;border-radius:24px;padding:12px 22px;background:#354a3b;color:white;cursor:pointer}button:disabled{opacity:.5}.photo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.5s}.photo.active{opacity:1}.shade{position:fixed;inset:0;background:linear-gradient(transparent 35%,#0009);pointer-events:none}.message{position:fixed;bottom:7%;left:6%}.message small,.brand{letter-spacing:4px;font-size:12px}.message h1{font-size:clamp(30px,4vw,60px);font-weight:500}.center{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#ffffff38;border:1px solid #fffb;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}#indicator{position:fixed;right:24px;top:24px}#settings{position:fixed;right:18px;bottom:18px;font-size:11px;background:#0004}#tests{position:fixed;left:18px;top:18px;display:flex;gap:8px}#tests button{font-size:12px;background:#36596f}.panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(90%,440px);max-height:94vh;overflow:auto;background:#f5f5ef;color:#354a3b;padding:28px;border-radius:24px;text-align:center}.panel input,.panel button{width:100%;margin:8px 0;padding:14px}.panel input{border:1px solid #ccd3ca;border-radius:12px}#setupCamera{width:100%;max-height:30vh;object-fit:contain}#scanner{position:fixed;inset:0;background:#202b23;display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px;z-index:20}.header{width:100%;display:flex;justify-content:space-between;align-items:center}#scanner h2{margin:0;font-size:clamp(18px,3vw,28px);font-weight:500}.cameraArea{position:relative;width:min(78vw,720px);flex:1;min-height:0;background:#101710;border-radius:20px;overflow:hidden}#camera{width:100%;height:100%;object-fit:contain}.mirror{transform:scaleX(-1)}.guide{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(34vw,34vh,250px);aspect-ratio:1;border:3px solid #c7edbd;border-radius:18px;box-shadow:0 0 0 100vmax #0004;pointer-events:none}.line{position:absolute;left:8px;right:8px;height:2px;background:#c7edbd;animation:scan 2.5s infinite}@keyframes scan{0%,100%{top:10%}50%{top:90%}}.controls button.active{background:#dce9d7;color:#354a3b}#scanStatus{font-size:13px;text-align:center}#growth{position:fixed;inset:0;z-index:30;background:white;color:#36596f;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:auto;padding:1vh 4vw;transition:opacity 1s}.brand{color:#7596ab}#welcome{font-size:clamp(20px,3vw,32px);margin:8px}#name{font-size:clamp(28px,4vw,44px);font-weight:600}#grade{background:#edf5fa;border-radius:30px;padding:5px 24px;margin:6px}.mountain{position:relative;width:min(75vw,760px);height:35vh;flex-shrink:0}.mountain svg,.mountain canvas{position:absolute;inset:0;width:100%;height:100%}.numbers{display:flex;width:min(75vw,650px);margin:6px}.numbers>div{flex:1;font-size:14px}.numbers>div+div{border-left:1px solid #e4edf3}.numbers strong{font-size:clamp(32px,7vh,64px);font-weight:500;font-variant-numeric:tabular-nums}#achievement{color:#bd963d;font-size:clamp(18px,3vh,26px);font-weight:600;min-height:1.4em}.track{width:min(65vw,600px);height:7px;background:#edf4f8;border-radius:10px;overflow:hidden}#fill{height:100%;background:#87b5cf;transition:width 1s}#count,#message{font-size:14px;margin:5px}#note{color:#8b9ca6;font-size:11px}
-</style></head><body><img id="photoA" class="photo" alt=""><img id="photoB" class="photo" alt=""><div class="shade"></div><div class="message"><small>TOYOTA KOROMO</small><h1>今日も、一歩前へ。</h1><p>積み重ねる一日が、未来の自分をつくる。</p></div><div id="indicator">受付準備中</div><button id="attendance" class="center" onclick="openScanner()" hidden>出席登録をする</button><button id="settings" onclick="resetDevice()" hidden>端末設定</button><div id="tests" hidden><button onclick="demo(false)">通常演出テスト</button><button onclick="demo(true)">花火テスト</button></div><div id="panel" class="panel"><h2>DOJO CHECK-IN</h2><p>豊田挙母支部 受付システム</p><input id="deviceKey" type="password" placeholder="端末認証キー" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="startButton" onclick="start()">受付を開始する</button><button id="setupButton" onclick="setup()">端末登録QRコードを読み取る</button><video id="setupCamera" autoplay muted playsinline hidden></video><div id="status">受付準備中</div></div><div id="scanner" hidden><div class="header"><button id="back" onclick="closeScanner()">← 戻る</button><small>DOJO CHECK-IN</small></div><h2>QRコードを枠内に合わせてね</h2><div class="cameraArea"><video id="camera" autoplay muted playsinline></video><div class="guide"><div class="line"></div></div></div><div class="controls"><button id="front" onclick="switchCamera('user')">インカメラ</button><button id="rear" onclick="switchCamera('environment')">アウトカメラ</button></div><div id="scanStatus"></div></div><canvas id="scanCanvas" hidden></canvas>
-<div id="growth" hidden><div class="brand">TOYOTA KOROMO</div><div id="welcome">今日も来てくれてありがとう</div><div id="name"></div><div id="grade"></div><div class="mountain"><svg viewBox="0 0 520 240"><defs><radialGradient id="gold"><stop stop-color="#f3cb68" stop-opacity=".95"/><stop offset="1" stop-color="#ffe9a3" stop-opacity="0"/></radialGradient></defs><path d="M0 240 L112 115 L180 176 L370 65 L520 240Z" fill="#e4f0f7"/><path d="M0 240 L100 164 L192 198 L370 110 L520 240Z" fill="#d0e5f1"/><path d="M0 240 L105 216 L240 227 L402 190 L520 240Z" fill="#b8d8eb"/><path id="trail" d="M75 232 C75 205 224 231 220 196 S172 168 265 140 S380 110 370 65" fill="none" stroke="white" stroke-width="10" stroke-linecap="round"/><path id="walked" d="M75 232 C75 205 224 231 220 196 S172 168 265 140 S380 110 370 65" fill="none" stroke="#87b5cf" stroke-width="7" stroke-linecap="round"/><circle id="summit" cx="370" cy="65" r="45" fill="url(#gold)" opacity="0"/><path id="flag" d="M370 65 V45 L396 52 L370 59" fill="#87b5cf" stroke="#87b5cf" stroke-width="2"/><circle id="halo" r="30" fill="url(#gold)" opacity="0"/><circle id="marker" r="7" fill="#6c9ebc" stroke="white" stroke-width="3"/><circle id="spark" r="13" fill="url(#gold)" opacity="0"/></svg><canvas id="fireworks"></canvas></div><div id="achievement"></div><div class="numbers"><div>これまでの積み重ね<br><strong id="total"></strong> 回</div><div>次の昇級まで<br>あと <strong id="remaining"></strong> 回</div></div><div class="track"><div id="fill"></div></div><div id="count"></div><div id="message"></div><small id="note">テストモード・出席履歴は変更しません</small></div>
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>DOJO CHECK-IN</title>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: #202b23;
+  color: white;
+  font-family: -apple-system, "Hiragino Sans", sans-serif;
+  overflow: hidden;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 24px;
+  background: #354a3b;
+  color: white;
+  font-size: 16px;
+}
+
+button:disabled {
+  opacity: .5;
+}
+
+.photo {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+}
+
+.photo.active {
+  opacity: 1;
+}
+
+.shade {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(
+    transparent 35%,
+    rgba(0,0,0,.55)
+  );
+  pointer-events: none;
+}
+
+.message {
+  position: fixed;
+  bottom: 7%;
+  left: 6%;
+}
+
+.message small {
+  font-size: 12px;
+  letter-spacing: 4px;
+}
+
+.message h1 {
+  font-size: clamp(30px,4vw,60px);
+  font-weight: 500;
+  margin: 14px 0;
+}
+
+.message p {
+  font-size: 15px;
+  opacity: .85;
+}
+
+#attendanceButton {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  background: rgba(255,255,255,.22);
+  border: 1px solid rgba(255,255,255,.65);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 17px 32px;
+  border-radius: 40px;
+  font-size: 17px;
+  letter-spacing: 1px;
+}
+
+#indicator {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  padding: 10px 18px;
+  border-radius: 30px;
+  background: rgba(0,0,0,.3);
+  font-size: 13px;
+}
+
+#settings {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  background: rgba(0,0,0,.25);
+  font-size: 11px;
+}
+
+#version {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  font-size: 10px;
+  opacity: .7;
+}
+
+.panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  width: min(90%,440px);
+  max-height: 94vh;
+  overflow-y: auto;
+  padding: 28px;
+  background: #f5f5ef;
+  color: #354a3b;
+  border-radius: 24px;
+  text-align: center;
+  z-index: 20;
+}
+
+.panel input,
+.panel button {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.panel input {
+  padding: 14px;
+  border: 1px solid #ccd3ca;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+#status {
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+#setupCamera {
+  width: 100%;
+  max-height: 30vh;
+  object-fit: contain;
+  margin-top: 12px;
+  border-radius: 12px;
+}
+
+#scanner {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: #202b23;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px;
+  gap: 12px;
+}
+
+.scannerHeader {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.scannerHeader button {
+  background: rgba(255,255,255,.1);
+  font-size: 14px;
+}
+
+.scannerHeader small {
+  letter-spacing: 3px;
+  font-size: 11px;
+}
+
+#scanner h2 {
+  font-size: clamp(18px,3vw,28px);
+  font-weight: 500;
+  margin: 0;
+}
+
+.cameraArea {
+  position: relative;
+  width: min(78vw,720px);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #101710;
+}
+
+#camera {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#camera.mirror {
+  transform: scaleX(-1);
+}
+
+.guide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  width: min(34vw,34vh,250px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  border: 3px solid #c7edbd;
+  border-radius: 18px;
+  box-shadow: 0 0 0 100vmax rgba(0,0,0,.28);
+}
+
+.scanLine {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  background: #c7edbd;
+  box-shadow: 0 0 12px #c7edbd;
+  animation: scanMove 2.5s infinite ease-in-out;
+}
+
+@keyframes scanMove {
+  0%,100% { top: 10%; opacity: .4; }
+  50% { top: 90%; opacity: 1; }
+}
+
+.cameraControls {
+  display: flex;
+  gap: 8px;
+  padding: 5px;
+  border-radius: 40px;
+  background: rgba(255,255,255,.08);
+}
+
+.cameraControls button {
+  background: transparent;
+  color: #bdc8bd;
+  border-radius: 40px;
+  padding: 10px 24px;
+  font-size: 14px;
+}
+
+.cameraControls button.active {
+  background: #dce9d7;
+  color: #354a3b;
+}
+
+#scanStatus {
+  font-size: 14px;
+  color: #d1dfcf;
+  text-align: center;
+  min-height: 20px;
+}
+
+#demoTools {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  display: flex;
+  gap: 8px;
+  z-index: 15;
+}
+
+#demoTools button {
+  background: #36596f;
+  font-size: 12px;
+  padding: 10px 15px;
+}
+
+/* 成長画面 */
+
+#growthScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: white;
+  color: #36596f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2vh 4vw;
+  overflow: auto;
+}
+
+.growthBrand {
+  font-size: 12px;
+  letter-spacing: 5px;
+  color: #7596ab;
+}
+
+#growthWelcome {
+  font-size: clamp(20px,3vw,32px);
+  margin: 8px 0;
+}
+
+#growthName {
+  font-size: clamp(28px,4vw,44px);
+  font-weight: 600;
+}
+
+#growthGrade {
+  background: #edf5fa;
+  border-radius: 30px;
+  padding: 5px 24px;
+  margin: 6px;
+}
+
+.growthMountain {
+  position: relative;
+  width: min(75vw,760px);
+  height: 34vh;
+  flex-shrink: 0;
+}
+
+.growthMountain svg,
+#growthFireworks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.growthNumbers {
+  display: flex;
+  width: min(75vw,650px);
+  margin: 8px 0;
+}
+
+.growthNumbers > div {
+  flex: 1;
+  font-size: 14px;
+}
+
+.growthNumbers > div + div {
+  border-left: 1px solid #e4edf3;
+}
+
+.growthNumbers strong {
+  font-size: clamp(36px,7vh,64px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+#growthAchievement {
+  color: #bd963d;
+  font-size: clamp(18px,3vh,26px);
+  font-weight: 600;
+  min-height: 30px;
+}
+
+.growthTrack {
+  width: min(65vw,600px);
+  height: 7px;
+  background: #edf4f8;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+#growthFill {
+  height: 100%;
+  background: #87b5cf;
+  transition: width .8s ease;
+}
+
+#growthCount {
+  font-size: 13px;
+  margin: 6px;
+}
+
+#growthMessage {
+  font-size: 15px;
+  margin: 8px;
+}
+
+#testNote {
+  color: #8b9ca6;
+  font-size: 11px;
+}
+
+.fadeOut {
+  animation: fadeWhite 1s forwards;
+}
+
+@keyframes fadeWhite {
+  to { opacity: 0; }
+}
+</style>
+</head>
+
+<body>
+
+<img id="photoA" class="photo" alt="">
+<img id="photoB" class="photo" alt="">
+
+<div class="shade"></div>
+
+<div class="message">
+  <small>TOYOTA KOROMO</small>
+  <h1>今日も、一歩前へ。</h1>
+  <p>積み重ねる一日が、未来の自分をつくる。</p>
+</div>
+
+<div id="indicator">受付準備中</div>
+<div id="version">V2.4 生徒情報連携テスト</div>
+
+<button id="attendanceButton"
+ onclick="openScanner()" hidden>
+ 出席登録をする
+</button>
+
+<button id="settings"
+ onclick="resetDevice()" hidden>
+ 端末設定
+</button>
+
+<div id="demoTools" hidden>
+  <button onclick="demoGrowth(false)">
+    通常演出テスト
+  </button>
+  <button onclick="demoGrowth(true)">
+    花火テスト
+  </button>
+</div>
+
+<div class="panel" id="panel">
+
+  <h2>DOJO CHECK-IN</h2>
+  <p>豊田挙母支部 受付システム</p>
+
+  <input id="deviceKey"
+    type="password"
+    placeholder="端末認証キー"
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false">
+
+  <button id="startButton" onclick="start()">
+    受付を開始する
+  </button>
+
+  <button id="setupButton"
+    onclick="scanDeviceSetup()">
+    端末登録QRコードを読み取る
+  </button>
+
+  <video id="setupCamera"
+    autoplay muted playsinline hidden>
+  </video>
+
+  <div id="status">受付準備中</div>
+
+</div>
+
+<div id="scanner" hidden>
+
+  <div class="scannerHeader">
+    <button id="closeButton"
+      onclick="closeScanner()">
+      ← 戻る
+    </button>
+    <small>DOJO CHECK-IN</small>
+  </div>
+
+  <h2>QRコードを枠内に合わせてね</h2>
+
+  <div class="cameraArea">
+
+    <video id="camera"
+      autoplay muted playsinline>
+    </video>
+
+    <div class="guide">
+      <div class="scanLine"></div>
+    </div>
+
+  </div>
+
+  <div class="cameraControls">
+
+    <button id="frontButton"
+      onclick="switchCamera('user')">
+      インカメラ
+    </button>
+
+    <button id="backButton"
+      onclick="switchCamera('environment')">
+      アウトカメラ
+    </button>
+
+  </div>
+
+  <div id="scanStatus">
+    カメラを準備中...
+  </div>
+
+</div>
+
+<canvas id="scanCanvas" hidden></canvas>
+
+<div id="growthScreen" hidden>
+
+  <div class="growthBrand">
+    TOYOTA KOROMO
+  </div>
+
+  <div id="growthWelcome">
+    今日も来てくれてありがとう
+  </div>
+
+  <div id="growthName"></div>
+  <div id="growthGrade"></div>
+
+  <div class="growthMountain">
+
+    <svg viewBox="0 0 520 240">
+
+      <defs>
+        <radialGradient id="growthGold">
+          <stop stop-color="#f3cb68"
+            stop-opacity=".95"/>
+          <stop offset="1"
+            stop-color="#ffe9a3"
+            stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <path
+        d="M0 240 L112 115 L180 176
+           L370 65 L520 240Z"
+        fill="#e4f0f7"/>
+
+      <path
+        d="M0 240 L100 164 L192 198
+           L370 110 L520 240Z"
+        fill="#d0e5f1"/>
+
+      <path
+        d="M0 240 L105 216 L240 227
+           L402 190 L520 240Z"
+        fill="#b8d8eb"/>
+
+      <path id="growthTrail"
+        d="M75 232
+           C75 205 224 231 220 196
+           S172 168 265 140
+           S380 110 370 65"
+        fill="none"
+        stroke="white"
+        stroke-width="10"
+        stroke-linecap="round"/>
+
+      <path id="growthWalked"
+        d="M75 232
+           C75 205 224 231 220 196
+           S172 168 265 140
+           S380 110 370 65"
+        fill="none"
+        stroke="#87b5cf"
+        stroke-width="7"
+        stroke-linecap="round"/>
+
+      <circle id="growthSummit"
+        cx="370" cy="65" r="45"
+        fill="url(#growthGold)"
+        opacity="0"/>
+
+      <path id="growthFlag"
+        d="M370 65 V45 L396 52 L370 59"
+        fill="#87b5cf"
+        stroke="#87b5cf"
+        stroke-width="2"/>
+
+      <circle id="growthHalo"
+        r="30"
+        fill="url(#growthGold)"
+        opacity="0"/>
+
+      <circle id="growthMarker"
+        r="7"
+        fill="#6c9ebc"
+        stroke="white"
+        stroke-width="3"/>
+
+      <circle id="growthSpark"
+        r="13"
+        fill="url(#growthGold)"
+        opacity="0"/>
+
+    </svg>
+
+    <canvas id="growthFireworks"></canvas>
+
+  </div>
+
+  <div id="growthAchievement"></div>
+
+  <div class="growthNumbers">
+
+    <div>
+      これまでの積み重ね<br>
+      <strong id="growthTotal"></strong> 回
+    </div>
+
+    <div>
+      次の昇級まで<br>
+      あと <strong id="growthRemaining"></strong> 回
+    </div>
+
+  </div>
+
+  <div class="growthTrack">
+    <div id="growthFill"></div>
+  </div>
+
+  <div id="growthCount"></div>
+
+  <div id="growthMessage">
+    今日の一歩が、未来の自分をつくる。
+  </div>
+
+  <small id="testNote">
+    テストモード・出席履歴は変更しません
+  </small>
+
+</div>
+
 <script>
-'use strict';const API_URL='https://script.google.com/macros/s/AKfycbzWsHpIm7tqaO_9zFy57qF_WmbFEbL9osyLbkVRkicHWR2jbShmVzqcG8g6RspAAKhp/exec', STORAGE_KEY='dojo_device_key', CAMERA_KEY='dojo_camera_mode';const $=id=>document.getElementById(id);let key='',photos=[],index=0,layer=0,photoTimer,stream,setupStream,mode='user',version=0,idle,scannerOpen=false,busy=false,playing=false,starting=false,growthVersion=0;const validKey=k=>typeof k==='string'&&/^[a-f0-9]{64}$/i.test(k);function store(k,v){try{localStorage.setItem(k,v)}catch(e){}}function read(k){try{return localStorage.getItem(k)}catch(e){return null}}
-async function api(action,k,extra={}){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);try{const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',redirect:'follow',cache:'no-store',signal:controller.signal,body:JSON.stringify({action,deviceKey:k,...extra})});if(!response.ok)throw Error('通信エラー');const data=await response.json();if(!data.success)throw Error(data.message||'処理に失敗しました');return data}finally{clearTimeout(timer)}}
-function showPhoto(){if(!photos.length)return;const a=$(layer?'photoB':'photoA'),b=$(layer?'photoA':'photoB');a.src=photos[index];a.classList.add('active');b.classList.remove('active');layer=1-layer;index=(index+1)%photos.length}function standby(){clearInterval(photoTimer);$('attendance').hidden=false;$('tests').hidden=false;showPhoto();photoTimer=setInterval(showPhoto,5000)}
-async function start(){if(starting)return;const k=$('deviceKey').value.trim();if(!validKey(k)){$('status').textContent='認証キーを確認してください';return}starting=true;$('startButton').disabled=$('setupButton').disabled=true;try{$('status').textContent='端末認証中...';await api('verifyDevice',k);key=k;store(STORAGE_KEY,k);$('deviceKey').value='';photos=[];try{const list=await api('getPhotoList',k);for(let i=0;i<list.photos.length;i++){ $('status').textContent='写真を読み込み中 '+(i+1)+' / '+list.photos.length;try{const d=await api('getPhoto',k,{photoId:list.photos[i].id});const im=new Image();im.src=d.photo.dataUrl;await im.decode();photos.push(d.photo.dataUrl)}catch(e){}}}catch(e){}$('panel').hidden=true;$('settings').hidden=false;$('indicator').textContent='● 受付中（テスト）';standby()}catch(e){$('status').textContent='受付を開始できませんでした。'+e.message}finally{starting=false;$('startButton').disabled=$('setupButton').disabled=false}}
-function stopCamera(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('camera').srcObject=null}function resetIdle(){clearTimeout(idle);if(scannerOpen&&!busy)idle=setTimeout(closeScanner,30000)}function openScanner(){if(scannerOpen||busy||playing)return;scannerOpen=true;$('scanner').hidden=false;$('attendance').hidden=$('tests').hidden=true;clearInterval(photoTimer);switchCamera(mode)}function closeScanner(){if(busy)return;scannerOpen=false;version++;stopCamera();clearTimeout(idle);$('scanner').hidden=true;standby()}
-async function switchCamera(m){if(!scannerOpen||busy)return;const v=++version;stopCamera();mode=m;resetIdle();$('front').classList.toggle('active',m==='user');$('rear').classList.toggle('active',m==='environment');$('front').disabled=$('rear').disabled=true;$('scanStatus').textContent='カメラを準備中...';try{if(typeof jsQR!=='function')throw Error('QRライブラリ');const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:m},width:{ideal:1280},height:{ideal:720}}});if(v!==version||!scannerOpen){s.getTracks().forEach(t=>t.stop());return}stream=s;const video=$('camera');video.srcObject=s;video.classList.toggle('mirror',m==='user');await video.play();if(v!==version||!scannerOpen)return;store(CAMERA_KEY,m);$('scanStatus').textContent='QRコードをゆっくり近づけてね';scan(v)}catch(e){if(v===version){stopCamera();$('scanStatus').textContent='カメラを起動できません。使用許可や別のカメラを確認してください。'}}finally{if(v===version)$('front').disabled=$('rear').disabled=false}}
-function decode(video,canvas){if(video.readyState<2||!video.videoWidth)return null;const scale=Math.min(1,1280/video.videoWidth);canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(video,0,0,canvas.width,canvas.height);const d=ctx.getImageData(0,0,canvas.width,canvas.height);return jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'})}function scan(v){if(v!==version||!scannerOpen||busy)return;const code=decode($('camera'),$('scanCanvas'));if(code)handleQr(code.data);if(v===version&&!busy)setTimeout(()=>scan(v),150)}
-async function handleQr(value){let qrKey;try{const u=new URL(value),e=new URL(API_URL);if(u.origin!==e.origin||u.pathname!==e.pathname)return;qrKey=u.searchParams.get('key');if(!validKey(qrKey))return}catch(e){return}if(busy||!scannerOpen)return;busy=true;const v=++version;stopCamera();clearTimeout(idle);$('back').disabled=$('front').disabled=$('rear').disabled=true;$('scanStatus').textContent='道場生情報を確認しています...';try{const result=await api('getStudent',key,{qrKey});if(v!==version||!scannerOpen)return;const student=result.student;scannerOpen=false;$('scanner').hidden=true;preview(student)}catch(e){if(v===version&&scannerOpen){$('scanStatus').textContent='情報を取得できませんでした。館長に確認してください。';setTimeout(()=>{if(v===version&&scannerOpen)closeScanner()},3000)}}finally{busy=false;$('back').disabled=$('front').disabled=$('rear').disabled=false}}
-async function setup(){if(starting)return;starting=true;$('startButton').disabled=$('setupButton').disabled=true;const video=$('setupCamera');try{setupStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:1280}}});video.hidden=false;video.srcObject=setupStream;await video.play();$('status').textContent='館長専用QRコードをかざしてください';const canvas=document.createElement('canvas'),deadline=Date.now()+60000;let k;while(Date.now()<deadline){const code=decode(video,canvas),m=code?.data.match(/^DOJO-DEVICE:([a-f0-9]{64})$/i);if(m){k=m[1];break}await new Promise(r=>setTimeout(r,150))}if(!k)throw Error('読み取り時間を超過しました');await api('verifyDevice',k);$('deviceKey').value=k;$('status').textContent='端末登録成功！ 受付を開始してください'}catch(e){$('status').textContent=e.message}finally{if(setupStream)setupStream.getTracks().forEach(t=>t.stop());setupStream=null;video.srcObject=null;video.hidden=true;starting=false;$('startButton').disabled=$('setupButton').disabled=false}}
-function demo(goal){if(busy||playing||scannerOpen)return;preview({name:'テスト道場生',grade:'二級',totalAttendance:goal?77:51,gradeAttendance:goal?39:13,requiredAttendance:40,remainingAttendance:goal?1:27})}
-function preview(s){if(playing)return;playing=true;const v=++growthVersion;clearInterval(photoTimer);$('attendance').hidden=$('tests').hidden=true;const screen=$('growth');screen.style.opacity=1;screen.hidden=false;const req=Number(s.requiredAttendance)||0,b=Number(s.gradeAttendance)||0,a=b+1,total=Number(s.totalAttendance)||0,remaining=Math.max(0,Number(s.remainingAttendance)||0),goal=req>0&&remaining===1;const ratio=n=>req>0?Math.max(0,Math.min(1,n/req)):0;const path=$('trail'),len=path.getTotalLength(),c=$('fireworks');c.width=1040;c.height=480;const f=c.getContext('2d');let particles=[],fired=new Set(),reached=false;const attr=(id,k,val)=>$(id).setAttribute(k,val);$('name').textContent=s.name+' さん';$('grade').textContent=s.grade;$('achievement').textContent='';$('message').textContent='今日の一歩が、未来の自分をつくる。';$('fill').style.background='#87b5cf';attr('walked','stroke','#87b5cf');attr('flag','fill','#87b5cf');attr('flag','stroke','#87b5cf');for(const id of ['summit','halo','spark'])attr(id,'opacity',0);
-function numbers(n,t,r){$('total').textContent=t;$('remaining').textContent=req>0?r:'—';$('count').textContent=req>0?n+' / '+req+' 回':'必要出席回数の設定なし';$('fill').style.width=ratio(n)*100+'%'}function position(p){const q=path.getPointAtLength(len*p);for(const id of ['marker','halo']){attr(id,'cx',q.x);attr(id,'cy',q.y)}attr('walked','stroke-dasharray',len*p+' '+len)}numbers(b,total,remaining);position(ratio(b));const start=performance.now(),duration=goal?12000:8000;
-function frame(now){if(v!==growthVersion)return;const t=now-start;f.clearRect(0,0,c.width,c.height);if(t<2200){const p=Math.max(0,Math.min(1,(t-1100)/1100)),current=ratio(b+p);position(current);const q=path.getPointAtLength(len*current*Math.min(1,t/1800));attr('spark','cx',q.x);attr('spark','cy',q.y);attr('spark','opacity',req>0?1:0)}if(t>=2200&&!reached){reached=true;position(ratio(a));attr('spark','opacity',0);numbers(a,total+1,Math.max(0,remaining-1));if(goal){attr('summit','opacity',1);attr('flag','fill','#e6bd60');attr('flag','stroke','#c99a40');attr('walked','stroke','#e6bd60');$('fill').style.background='#e6bd60';$('achievement').textContent='必要出席回数 達成！';$('message').textContent='この積み重ねが、次の挑戦につながる。'}}if(reached){const fade=Math.min(1,(t-2200)/1600);attr('halo','opacity',1-fade);attr('halo','r',20+fade*45)}if(goal){[[2500,720,80],[2900,300,120],[3400,900,140],[3900,510,60],[4500,170,95]].forEach(([at,x,y],i)=>{if(t>=at-350&&t<at){const yy=390+(y-390)*(t-at+350)/350;f.strokeStyle='#d9ae55';f.beginPath();f.moveTo(x,yy+20);f.lineTo(x,yy);f.stroke()}if(t>=at&&!fired.has(i)){fired.add(i);for(let j=0;j<90;j++){const angle=Math.random()*Math.PI*2,speed=1+Math.random()*4.5;particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:1,color:['#cda34e','#e9bf60','#ffe19a','#fff0b8'][j%4]})}}});particles.forEach(p=>{f.globalAlpha=Math.max(0,p.life);f.strokeStyle=p.color;f.lineWidth=2;f.beginPath();f.moveTo(p.x,p.y);p.x+=p.vx;p.y+=p.vy;p.vx*=.988;p.vy=p.vy*.988+.025;f.lineTo(p.x,p.y);f.stroke();p.life-=.009});f.globalAlpha=1;particles=particles.filter(p=>p.life>0)}if(t>=duration-1000)screen.style.opacity=0;if(t<duration)requestAnimationFrame(frame);else{screen.hidden=true;screen.style.opacity=1;$('name').textContent='';playing=false;standby()}}requestAnimationFrame(frame)}
-function resetDevice(){if(!confirm('端末の登録情報を解除しますか？'))return;try{localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(CAMERA_KEY)}catch(e){}location.reload()}$('scanner').addEventListener('pointerdown',resetIdle);window.addEventListener('pagehide',()=>{version++;growthVersion++;stopCamera();if(setupStream)setupStream.getTracks().forEach(t=>t.stop());clearInterval(photoTimer);clearTimeout(idle)});window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});window.addEventListener('load',()=>{const saved=read(STORAGE_KEY),m=read(CAMERA_KEY);if(m==='user'||m==='environment')mode=m;if(validKey(saved)){$('deviceKey').value=saved;$('status').textContent='受付を自動起動しています...';start()}});
-</script></body></html>
+
+const API_URL =
+'https://script.google.com/macros/s/AKfycbzWsHpIm7tqaO_9zFy57qF_WmbFEbL9osyLbkVRkicHWR2jbShmVzqcG8g6RspAAKhp/exec';
+
+const STORAGE_KEY = 'dojo_device_key';
+const CAMERA_KEY = 'dojo_camera_mode';
+
+const $ = id => document.getElementById(id);
+
+let deviceKey = '';
+let photos = [];
+let photoIndex = 0;
+let photoLayer = 0;
+let photoTimer = null;
+
+let stream = null;
+let setupStream = null;
+let cameraMode = 'user';
+
+let scannerOpen = false;
+let scanning = false;
+let processing = false;
+let growthPlaying = false;
+
+let cameraVersion = 0;
+let growthVersion = 0;
+let idleTimer = null;
+let lastScanTime = 0;
+
+const video = $('camera');
+const canvas = $('scanCanvas');
+
+const ctx = canvas.getContext('2d', {
+  willReadFrequently: true
+});
+
+function readStorage(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch(e) {
+    return null;
+  }
+}
+
+function saveStorage(key,value) {
+  try {
+    localStorage.setItem(key,value);
+  } catch(e) {}
+}
+
+function validKey(key) {
+  return typeof key === 'string' &&
+    /^[a-f0-9]{64}$/i.test(key);
+}
+
+/* API通信 */
+
+async function api(action,key,extra={}) {
+
+  const controller = new AbortController();
+
+  const timer = setTimeout(
+    () => controller.abort(),25000
+  );
+
+  try {
+
+    const response = await fetch(API_URL,{
+
+      method:'POST',
+
+      headers:{
+        'Content-Type':'text/plain;charset=utf-8'
+      },
+
+      credentials:'omit',
+      redirect:'follow',
+      cache:'no-store',
+      signal:controller.signal,
+
+      body:JSON.stringify({
+        action,
+        deviceKey:key,
+        ...extra
+      })
+
+    });
+
+    if(!response.ok) {
+      throw new Error(
+        '通信エラー HTTP ' + response.status
+      );
+    }
+
+    const result = await response.json();
+
+    if(!result.success) {
+      throw new Error(
+        result.message || 'API処理に失敗しました'
+      );
+    }
+
+    return result;
+
+  } finally {
+    clearTimeout(timer);
+  }
+
+}
+
+/* 受付開始 */
+
+async function start() {
+
+  if($('startButton').disabled) return;
+
+  const key = $('deviceKey').value.trim();
+
+  if(!validKey(key)) {
+    $('status').textContent =
+      '端末認証キーを確認してください';
+    return;
+  }
+
+  $('startButton').disabled = true;
+  $('setupButton').disabled = true;
+
+  try {
+
+    $('status').textContent = '端末認証中...';
+
+    await api('verifyDevice',key);
+
+    deviceKey = key;
+
+    saveStorage(STORAGE_KEY,key);
+
+    $('status').textContent = '写真一覧を取得中...';
+
+    photos = [];
+    photoIndex = 0;
+
+    try {
+
+      const result = await api('getPhotoList',key);
+
+      for(let i=0;i<result.photos.length;i++) {
+
+        $('status').textContent =
+          '写真を読み込み中 ' +
+          (i+1) + ' / ' + result.photos.length;
+
+        try {
+
+          const data = await api('getPhoto',key,{
+            photoId:result.photos[i].id
+          });
+
+          const image = new Image();
+
+          image.src = data.photo.dataUrl;
+
+          await image.decode();
+
+          photos.push(data.photo.dataUrl);
+
+        } catch(e) {}
+
+      }
+
+    } catch(e) {
+      // 写真取得に失敗しても受付は開始する
+    }
+
+    $('deviceKey').value = '';
+    $('panel').hidden = true;
+    $('settings').hidden = false;
+
+    $('indicator').textContent = '● 受付中';
+
+    returnToStandby();
+
+  } catch(e) {
+
+    $('status').textContent =
+      '受付開始エラー：' + e.message;
+
+  } finally {
+
+    $('startButton').disabled = false;
+    $('setupButton').disabled = false;
+
+  }
+
+}
+
+/* 写真スライドショー */
+
+function showPhoto() {
+
+  if(!photos.length) return;
+
+  const next = photoLayer === 0
+    ? $('photoA') : $('photoB');
+
+  const previous = photoLayer === 0
+    ? $('photoB') : $('photoA');
+
+  next.src = photos[photoIndex];
+
+  next.classList.add('active');
+  previous.classList.remove('active');
+
+  photoLayer = 1-photoLayer;
+
+  photoIndex =
+    (photoIndex+1)%photos.length;
+
+}
+
+function returnToStandby() {
+
+  $('scanner').hidden = true;
+  $('attendanceButton').hidden = false;
+  $('demoTools').hidden = false;
+
+  clearInterval(photoTimer);
+
+  showPhoto();
+
+  photoTimer = setInterval(showPhoto,5000);
+
+}
+
+/* カメラ起動 */
+
+function openScanner() {
+
+  if(scannerOpen || processing || growthPlaying) {
+    return;
+  }
+
+  scannerOpen = true;
+
+  $('scanner').hidden = false;
+  $('attendanceButton').hidden = true;
+  $('demoTools').hidden = true;
+
+  clearInterval(photoTimer);
+
+  switchCamera(cameraMode);
+
+  resetIdleTimer();
+
+}
+
+async function switchCamera(mode) {
+
+  if(!scannerOpen || processing) return;
+
+  const version = ++cameraVersion;
+
+  stopCamera();
+
+  cameraMode = mode;
+
+  $('frontButton').classList.toggle(
+    'active',mode==='user'
+  );
+
+  $('backButton').classList.toggle(
+    'active',mode==='environment'
+  );
+
+  $('frontButton').disabled = true;
+  $('backButton').disabled = true;
+
+  $('scanStatus').textContent =
+    'カメラを準備中...';
+
+  resetIdleTimer();
+
+  try {
+
+    if(typeof jsQR !== 'function') {
+      throw new Error('QRライブラリ未読込');
+    }
+
+    const newStream =
+      await navigator.mediaDevices.getUserMedia({
+
+        audio:false,
+
+        video:{
+          facingMode:{exact:mode},
+          width:{ideal:1280},
+          height:{ideal:720}
+        }
+
+      });
+
+    if(
+      version!==cameraVersion ||
+      !scannerOpen
+    ) {
+
+      newStream.getTracks().forEach(
+        t=>t.stop()
+      );
+
+      return;
+
+    }
+
+    stream = newStream;
+
+    video.srcObject = stream;
+
+    video.classList.toggle(
+      'mirror',mode==='user'
+    );
+
+    await video.play();
+
+    if(
+      version!==cameraVersion ||
+      !scannerOpen
+    ) return;
+
+    saveStorage(CAMERA_KEY,mode);
+
+    $('scanStatus').textContent =
+      'QRコードをゆっくり近づけてね';
+
+    scanning = true;
+    lastScanTime = 0;
+
+    requestAnimationFrame(
+      now=>scan(now,version)
+    );
+
+  } catch(e) {
+
+    if(version!==cameraVersion) return;
+
+    stopCamera();
+
+    $('scanStatus').textContent =
+      'カメラ起動エラー：' + e.message;
+
+  } finally {
+
+    if(version===cameraVersion) {
+
+      $('frontButton').disabled = false;
+      $('backButton').disabled = false;
+
+    }
+
+  }
+
+}
+
+function stopCamera() {
+
+  scanning = false;
+
+  if(stream) {
+
+    stream.getTracks().forEach(
+      t=>t.stop()
+    );
+
+    stream = null;
+
+  }
+
+  video.srcObject = null;
+
+}
+
+/* QR読み取り */
+
+function scan(now,version) {
+
+  if(
+    !scanning ||
+    !scannerOpen ||
+    version!==cameraVersion
+  ) return;
+
+  if(
+    now-lastScanTime>=150 &&
+    video.readyState>=2 &&
+    video.videoWidth>0
+  ) {
+
+    lastScanTime = now;
+
+    const scale = Math.min(
+      1,1280/video.videoWidth
+    );
+
+    canvas.width =
+      Math.round(video.videoWidth*scale);
+
+    canvas.height =
+      Math.round(video.videoHeight*scale);
+
+    ctx.drawImage(
+      video,0,0,
+      canvas.width,canvas.height
+    );
+
+    const image = ctx.getImageData(
+      0,0,canvas.width,canvas.height
+    );
+
+    const code = jsQR(
+      image.data,
+      image.width,
+      image.height,
+      {inversionAttempts:'attemptBoth'}
+    );
+
+    if(code) handleQr(code.data);
+
+  }
+
+  if(scanning) {
+
+    requestAnimationFrame(
+      next=>scan(next,version)
+    );
+
+  }
+
+}
+
+/* 生徒情報取得：読み取り専用 */
+
+async function handleQr(value) {
+
+  if(
+    processing ||
+    growthPlaying ||
+    !scannerOpen ||
+    !scanning
+  ) return;
+
+  let qrKey;
+
+  try {
+
+    const url = new URL(value);
+    const expected = new URL(API_URL);
+
+    if(
+      url.origin!==expected.origin ||
+      url.pathname!==expected.pathname
+    ) return;
+
+    qrKey = url.searchParams.get('key');
+
+    if(!validKey(qrKey)) return;
+
+  } catch(e) {
+    return;
+  }
+
+  processing = true;
+
+  const version = ++cameraVersion;
+
+  stopCamera();
+  clearTimeout(idleTimer);
+
+  $('closeButton').disabled = true;
+  $('frontButton').disabled = true;
+  $('backButton').disabled = true;
+
+  $('scanStatus').textContent =
+    '道場生情報を確認しています...';
+
+  try {
+
+    if(!validKey(deviceKey)) {
+      throw new Error('端末認証情報がありません');
+    }
+
+    const result = await api(
+      'getStudent',
+      deviceKey,
+      {qrKey}
+    );
+
+    if(
+      version!==cameraVersion ||
+      !scannerOpen
+    ) return;
+
+    const student = result.student;
+
+    if(!student || !student.name) {
+      throw new Error('生徒情報が取得できません');
+    }
+
+    const total = Number(student.totalAttendance);
+    const current = Number(student.gradeAttendance);
+    const required = Number(student.requiredAttendance);
+    const remaining = Number(student.remainingAttendance);
+
+    if(
+      ![total,current,required,remaining]
+      .every(Number.isFinite)
+    ) {
+      throw new Error('出席回数の形式を確認してください');
+    }
+
+    const before = {
+      name:student.name,
+      grade:student.grade,
+      totalAttendance:total,
+      gradeAttendance:current,
+      requiredAttendance:required,
+      remainingAttendance:Math.max(0,remaining)
+    };
+
+    // テスト用の仮加算
+    // スプレッドシートには書き込まない
+
+    const after = {
+      ...before,
+      totalAttendance:total+1,
+      gradeAttendance:current+1,
+      remainingAttendance:Math.max(0,remaining-1)
+    };
+
+    const goal =
+      required>0 && remaining===1;
+
+    scannerOpen = false;
+
+    $('scanner').hidden = true;
+
+    showGrowth(before,after,goal);
+
+  } catch(e) {
+
+    if(
+      version===cameraVersion &&
+      scannerOpen
+    ) {
+
+      $('scanStatus').textContent =
+        '生徒情報取得エラー：' + e.message;
+
+      resetIdleTimerAfterError();
+
+    }
+
+  } finally {
+
+    processing = false;
+
+    $('closeButton').disabled = false;
+    $('frontButton').disabled = false;
+    $('backButton').disabled = false;
+
+  }
+
+}
+
+function resetIdleTimerAfterError() {
+
+  clearTimeout(idleTimer);
+
+  idleTimer = setTimeout(
+    closeScanner,8000
+  );
+
+}
+
+function resetIdleTimer() {
+
+  if(processing || !scannerOpen) return;
+
+  clearTimeout(idleTimer);
+
+  idleTimer = setTimeout(
+    closeScanner,30000
+  );
+
+}
+
+$('scanner').addEventListener(
+  'pointerdown',resetIdleTimer
+);
+
+function closeScanner() {
+
+  if(processing) return;
+
+  scannerOpen = false;
+
+  cameraVersion++;
+
+  stopCamera();
+
+  clearTimeout(idleTimer);
+
+  returnToStandby();
+
+}
+
+/* 成長演出のサンプル */
+
+function demoGrowth(goal) {
+
+  if(
+    growthPlaying ||
+    processing ||
+    scannerOpen
+  ) return;
+
+  const before = {
+    name:'テスト道場生',
+    grade:'二級',
+    totalAttendance:goal?77:51,
+    gradeAttendance:goal?39:13,
+    requiredAttendance:40,
+    remainingAttendance:goal?1:27
+  };
+
+  const after = {
+    ...before,
+    totalAttendance:before.totalAttendance+1,
+    gradeAttendance:before.gradeAttendance+1,
+    remainingAttendance:before.remainingAttendance-1
+  };
+
+  showGrowth(before,after,goal);
+
+}
+
+/* 成長アニメーション */
+
+function showGrowth(before,after,goal) {
+
+  if(growthPlaying) return;
+
+  growthPlaying = true;
+
+  const version = ++growthVersion;
+
+  clearInterval(photoTimer);
+  clearTimeout(idleTimer);
+
+  stopCamera();
+
+  $('scanner').hidden = true;
+  $('attendanceButton').hidden = true;
+  $('demoTools').hidden = true;
+
+  const screen = $('growthScreen');
+
+  screen.classList.remove('fadeOut');
+  screen.hidden = false;
+
+  $('growthName').textContent =
+    before.name + ' さん';
+
+  $('growthGrade').textContent =
+    before.grade;
+
+  $('growthWelcome').textContent =
+    '今日も来てくれてありがとう';
+
+  $('growthAchievement').textContent = '';
+
+  $('growthMessage').textContent =
+    '今日の一歩が、未来の自分をつくる。';
+
+  const required = before.requiredAttendance;
+
+  function ratio(count) {
+
+    return required>0
+      ? Math.max(0,Math.min(1,count/required))
+      : 0;
+
+  }
+
+  const path = $('growthTrail');
+  const length = path.getTotalLength();
+
+  function position(progress) {
+
+    const point = path.getPointAtLength(
+      length*progress
+    );
+
+    ['growthMarker','growthHalo'].forEach(id=>{
+
+      $(id).setAttribute('cx',point.x);
+      $(id).setAttribute('cy',point.y);
+
+    });
+
+    $('growthWalked').setAttribute(
+      'stroke-dasharray',
+      length*progress + ' ' + length
+    );
+
+  }
+
+  function updateNumbers(student) {
+
+    $('growthTotal').textContent =
+      student.totalAttendance;
+
+    $('growthRemaining').textContent =
+      required>0
+        ? student.remainingAttendance
+        : '―';
+
+    $('growthCount').textContent =
+      required>0
+        ? student.gradeAttendance +
+          ' / ' + required + ' 回'
+        : '日々の積み重ね';
+
+    $('growthFill').style.width =
+      ratio(student.gradeAttendance)*100+'%';
+
+  }
+
+  updateNumbers(before);
+
+  position(ratio(before.gradeAttendance));
+
+  $('growthFill').style.background = '#87b5cf';
+
+  $('growthWalked').setAttribute(
+    'stroke','#87b5cf'
+  );
+
+  $('growthSummit').setAttribute('opacity',0);
+  $('growthHalo').setAttribute('opacity',0);
+  $('growthSpark').setAttribute('opacity',0);
+
+  $('growthFlag').setAttribute('fill','#87b5cf');
+  $('growthFlag').setAttribute('stroke','#87b5cf');
+
+  const fireCanvas = $('growthFireworks');
+
+  fireCanvas.width = 1040;
+  fireCanvas.height = 480;
+
+  const fireCtx = fireCanvas.getContext('2d');
+
+  let particles = [];
+  let fired = new Set();
+  let reached = false;
+
+  function burst(x,y) {
+
+    for(let i=0;i<90;i++) {
+
+      const angle = Math.random()*Math.PI*2;
+      const speed = 1+Math.random()*4.5;
+
+      particles.push({
+
+        x,y,
+
+        vx:Math.cos(angle)*speed,
+        vy:Math.sin(angle)*speed,
+
+        life:1,
+
+        color:[
+          '#cda34e',
+          '#e9bf60',
+          '#ffe19a',
+          '#fff0b8'
+        ][i%4]
+
+      });
+
+    }
+
+  }
+
+  const startTime = performance.now();
+
+  const duration = goal?12000:8000;
+
+  function animate(now) {
+
+    if(version!==growthVersion) return;
+
+    const t = now-startTime;
+
+    fireCtx.clearRect(0,0,1040,480);
+
+    if(t<2200) {
+
+      const progress = Math.max(
+        0,Math.min(1,(t-1100)/1100)
+      );
+
+      const current =
+        before.gradeAttendance +
+        (after.gradeAttendance -
+         before.gradeAttendance)*progress;
+
+      position(ratio(current));
+
+      if(t>=1000 && required>0) {
+
+        const spark = path.getPointAtLength(
+          length*ratio(current)*
+          Math.min(1,(t-1000)/1200)
+        );
+
+        $('growthSpark').setAttribute(
+          'cx',spark.x
+        );
+
+        $('growthSpark').setAttribute(
+          'cy',spark.y
+        );
+
+        $('growthSpark').setAttribute(
+          'opacity',1
+        );
+
+      }
+
+    }
+
+    if(t>=2200 && !reached) {
+
+      reached = true;
+
+      updateNumbers(after);
+
+      position(ratio(after.gradeAttendance));
+
+      $('growthSpark').setAttribute(
+        'opacity',0
+      );
+
+      if(goal) {
+
+        $('growthSummit').setAttribute(
+          'opacity',1
+        );
+
+        $('growthFlag').setAttribute(
+          'fill','#e6bd60'
+        );
+
+        $('growthFlag').setAttribute(
+          'stroke','#c99a40'
+        );
+
+        $('growthWalked').setAttribute(
+          'stroke','#e6bd60'
+        );
+
+        $('growthFill').style.background =
+          '#e6bd60';
+
+        $('growthAchievement').textContent =
+          '必要出席回数 達成！';
+
+        $('growthMessage').textContent =
+          'この積み重ねが、次の挑戦につながる。';
+
+      }
+
+    }
+
+    if(reached && required>0) {
+
+      const fade = Math.min(
+        1,(t-2200)/1600
+      );
+
+      $('growthHalo').setAttribute(
+        'opacity',1-fade
+      );
+
+      $('growthHalo').setAttribute(
+        'r',20+fade*45
+      );
+
+    }
+
+    if(goal) {
+
+      const launches = [
+        [2500,720,80],
+        [2900,300,120],
+        [3400,900,140],
+        [3900,510,60],
+        [4500,170,95]
+      ];
+
+      launches.forEach(([at,x,y],i)=>{
+
+        if(t>=at-350 && t<at) {
+
+          const yy =
+            390+(y-390)*(t-at+350)/350;
+
+          fireCtx.strokeStyle = '#d9ae55';
+          fireCtx.lineWidth = 2;
+
+          fireCtx.beginPath();
+          fireCtx.moveTo(x,yy+20);
+          fireCtx.lineTo(x,yy);
+          fireCtx.stroke();
+
+        }
+
+        if(t>=at && !fired.has(i)) {
+
+          fired.add(i);
+          burst(x,y);
+
+        }
+
+      });
+
+      particles.forEach(p=>{
+
+        fireCtx.globalAlpha =
+          Math.max(0,p.life);
+
+        fireCtx.strokeStyle = p.color;
+        fireCtx.lineWidth = 2;
+
+        fireCtx.beginPath();
+        fireCtx.moveTo(p.x,p.y);
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        p.vx *= .988;
+        p.vy = p.vy*.988+.025;
+
+        fireCtx.lineTo(p.x,p.y);
+        fireCtx.stroke();
+
+        p.life -= .009;
+
+      });
+
+      fireCtx.globalAlpha = 1;
+
+      particles = particles.filter(
+        p=>p.life>0
+      );
+
+    }
+
+    if(t>=duration-1000) {
+
+      screen.classList.add('fadeOut');
+
+    }
+
+    if(t<duration) {
+
+      requestAnimationFrame(animate);
+
+    } else {
+
+      fireCtx.clearRect(0,0,1040,480);
+
+      screen.hidden = true;
+
+      screen.classList.remove('fadeOut');
+
+      $('growthName').textContent = '';
+      $('growthGrade').textContent = '';
+
+      growthPlaying = false;
+
+      returnToStandby();
+
+    }
+
+  }
+
+  requestAnimationFrame(animate);
+
+}
+
+/* 館長専用QRによる端末登録 */
+
+async function scanDeviceSetup() {
+
+  const setupVideo = $('setupCamera');
+
+  $('setupButton').disabled = true;
+  $('startButton').disabled = true;
+
+  try {
+
+    if(typeof jsQR!=='function') {
+      throw new Error('QRライブラリ未読込');
+    }
+
+    setupStream =
+      await navigator.mediaDevices.getUserMedia({
+
+        audio:false,
+
+        video:{
+          facingMode:{ideal:'user'},
+          width:{ideal:1280}
+        }
+
+      });
+
+    setupVideo.hidden = false;
+
+    setupVideo.srcObject = setupStream;
+
+    await setupVideo.play();
+
+    $('status').textContent =
+      '館長専用QRコードをかざしてください';
+
+    const setupCanvas =
+      document.createElement('canvas');
+
+    const setupCtx = setupCanvas.getContext(
+      '2d',{willReadFrequently:true}
+    );
+
+    const key = await new Promise(
+      (resolve,reject)=>{
+
+        const deadline = Date.now()+60000;
+
+        function read() {
+
+          if(Date.now()>deadline) {
+
+            reject(
+              new Error('読み取り時間を超過しました')
+            );
+
+            return;
+
+          }
+
+          if(
+            setupVideo.readyState>=2 &&
+            setupVideo.videoWidth>0
+          ) {
+
+            setupCanvas.width =
+              setupVideo.videoWidth;
+
+            setupCanvas.height =
+              setupVideo.videoHeight;
+
+            setupCtx.drawImage(
+              setupVideo,0,0
+            );
+
+            const image = setupCtx.getImageData(
+              0,0,
+              setupCanvas.width,
+              setupCanvas.height
+            );
+
+            const code = jsQR(
+              image.data,
+              image.width,
+              image.height
+            );
+
+            if(code) {
+
+              const match = code.data.match(
+                /^DOJO-DEVICE:([a-f0-9]{64})$/i
+              );
+
+              if(match) {
+
+                resolve(match[1]);
+                return;
+
+              }
+
+            }
+
+          }
+
+          setTimeout(read,150);
+
+        }
+
+        read();
+
+      }
+    );
+
+    $('status').textContent = '端末認証中...';
+
+    await api('verifyDevice',key);
+
+    $('deviceKey').value = key;
+
+    $('status').textContent =
+      '端末登録成功！受付を開始してください';
+
+  } catch(e) {
+
+    $('status').textContent = e.message;
+
+  } finally {
+
+    if(setupStream) {
+
+      setupStream.getTracks().forEach(
+        t=>t.stop()
+      );
+
+      setupStream = null;
+
+    }
+
+    setupVideo.srcObject = null;
+    setupVideo.hidden = true;
+
+    $('setupButton').disabled = false;
+    $('startButton').disabled = false;
+
+  }
+
+}
+
+/* 端末登録解除 */
+
+function resetDevice() {
+
+  if(!confirm(
+    '端末の登録情報を解除しますか？'
+  )) return;
+
+  stopCamera();
+
+  clearInterval(photoTimer);
+  clearTimeout(idleTimer);
+
+  try {
+
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(CAMERA_KEY);
+
+  } catch(e) {}
+
+  location.reload();
+
+}
+
+/* 保存済み端末の自動起動 */
+
+window.addEventListener('load',()=>{
+
+  const savedKey = readStorage(STORAGE_KEY);
+
+  const savedCamera = readStorage(CAMERA_KEY);
+
+  if(
+    savedCamera==='user' ||
+    savedCamera==='environment'
+  ) {
+
+    cameraMode = savedCamera;
+
+  }
+
+  if(validKey(savedKey)) {
+
+    $('deviceKey').value = savedKey;
+
+    $('status').textContent =
+      '受付を自動起動しています...';
+
+    start();
+
+  }
+
+});
+
+window.addEventListener('pagehide',()=>{
+
+  cameraVersion++;
+  growthVersion++;
+
+  scannerOpen = false;
+
+  stopCamera();
+
+  if(setupStream) {
+
+    setupStream.getTracks().forEach(
+      t=>t.stop()
+    );
+
+  }
+
+  clearInterval(photoTimer);
+  clearTimeout(idleTimer);
+
+});
+
+window.addEventListener('pageshow',event=>{
+
+  if(event.persisted) location.reload();
+
+});
+
+</script>
+</body>
+</html>
+
