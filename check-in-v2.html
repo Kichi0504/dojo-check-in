@@ -2635,6 +2635,129 @@ body {
 })();
 
 </script>
+<!-- DOJO CHECK-IN V1.5 起動画面遷移 -->
 
+<style>
+
+#dojoSplash {
+  background: #ffffff !important;
+  transition: none !important;
+}
+
+#dojoSplashLogo {
+  transition: opacity 2.5s ease-in-out !important;
+  transition-delay: 0.5s !important;
+}
+
+#dojoSplash.finished {
+  opacity: 1 !important;
+  animation: none !important;
+  pointer-events: auto !important;
+}
+
+#dojoSplash.finished #dojoSplashLogo {
+  opacity: 0 !important;
+  transition: opacity 2.5s ease-in-out !important;
+  transition-delay: 0s !important;
+}
+
+#dojoSplash.finished {
+  animation: dojoWhiteToApp
+    0.8s ease-in-out 3s forwards !important;
+}
+
+@keyframes dojoWhiteToApp {
+
+  from {
+    opacity: 1 !important;
+  }
+
+  to {
+    opacity: 0 !important;
+  }
+
+}
+
+</style>
+
+<script>
+
+(function dojoSplashV15() {
+
+  const splash =
+    document.getElementById('dojoSplash');
+
+  const logo =
+    document.getElementById('dojoSplashLogo');
+
+  if (!splash || !logo) return;
+
+  let finishing = false;
+
+  splash.remove = function() {};
+
+  const observer = new MutationObserver(() => {
+
+    if (
+      splash.classList.contains('finished') &&
+      !finishing
+    ) {
+
+      finishing = true;
+
+      splash.style.setProperty(
+        'animation',
+        'none',
+        'important'
+      );
+
+      splash.style.setProperty(
+        'opacity',
+        '1',
+        'important'
+      );
+
+      setTimeout(() => {
+
+        splash.style.setProperty(
+          'transition',
+          'opacity 0.8s ease-in-out',
+          'important'
+        );
+
+        splash.style.setProperty(
+          'opacity',
+          '0',
+          'important'
+        );
+
+        setTimeout(() => {
+
+          observer.disconnect();
+
+          if (splash.parentNode) {
+            splash.parentNode.removeChild(splash);
+          }
+
+        }, 900);
+
+      }, 3000);
+
+    }
+
+  });
+
+  observer.observe(splash, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
+  document.getElementById(
+    'version'
+  ).textContent = 'DOJO CHECK-IN V1.5';
+
+})();
+
+</script>
 </body>
 </html>
