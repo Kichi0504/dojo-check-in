@@ -2759,5 +2759,115 @@ body {
 })();
 
 </script>
+  <!-- DOJO CHECK-IN V1.6 起動画面修正 -->
+
+<style>
+
+html.dojoStarting,
+html.dojoStarting body {
+  background: #ffffff !important;
+}
+
+html.dojoStarting body > :not(#dojoSplash) {
+  visibility: hidden !important;
+}
+
+#dojoSplash {
+  visibility: visible !important;
+  background: #ffffff !important;
+  opacity: 1 !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+#dojoSplashLogo {
+  transition: opacity 2.5s ease-in-out !important;
+}
+
+#dojoSplash.finished #dojoSplashLogo {
+  opacity: 0 !important;
+  transition: opacity 2.5s ease-in-out !important;
+  transition-delay: 0s !important;
+}
+
+</style>
+
+<script>
+
+(function dojoSplashV16() {
+
+  const splash =
+    document.getElementById('dojoSplash');
+
+  const logo =
+    document.getElementById('dojoSplashLogo');
+
+  if (!splash || !logo) return;
+
+  document.documentElement.classList.add(
+    'dojoStarting'
+  );
+
+  let finishing = false;
+
+  splash.remove = function() {};
+
+  const observer = new MutationObserver(() => {
+
+    if (
+      !splash.classList.contains('finished') ||
+      finishing
+    ) return;
+
+    finishing = true;
+
+    observer.disconnect();
+
+    // マークが完全に消えるまで白画面を維持
+
+    setTimeout(() => {
+
+      // マーク消失後、受付画面の表示を許可
+
+      document.documentElement.classList.remove(
+        'dojoStarting'
+      );
+
+      splash.style.setProperty(
+        'transition',
+        'opacity 0.8s ease-in-out',
+        'important'
+      );
+
+      splash.style.setProperty(
+        'opacity',
+        '0',
+        'important'
+      );
+
+      setTimeout(() => {
+
+        if (splash.parentNode) {
+          splash.parentNode.removeChild(splash);
+        }
+
+      }, 900);
+
+    }, 3000);
+
+  });
+
+  observer.observe(splash, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
+  document.getElementById(
+    'version'
+  ).textContent = 'DOJO CHECK-IN V1.6';
+
+})();
+
+</script>
 </body>
 </html>
