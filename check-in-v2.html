@@ -2301,5 +2301,289 @@ body {
 
 </script>
 
+<!-- DOJO CHECK-IN V1.3 起動画面 -->
+
+<style>
+
+#dojoSplash {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+
+  background: #ffffff;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  z-index: 99999;
+
+  opacity: 1;
+
+  transition: opacity 1.2s ease-in-out;
+}
+
+#dojoSplashLogo {
+  display: block;
+
+  width: auto;
+  height: 28vh;
+
+  max-width: 65vw;
+
+  object-fit: contain;
+
+  opacity: 0;
+
+  transition: opacity 1.2s ease-in-out;
+}
+
+#dojoSplashLogo.visible {
+  opacity: 1;
+}
+
+#dojoSplash.finished {
+  opacity: 0;
+  pointer-events: none;
+}
+
+</style>
+
+<div id="dojoSplash">
+
+  <img
+    id="dojoSplashLogo"
+    src="./fudokai-logo.png"
+    alt="日本空手道不動会"
+    loading="eager"
+    fetchpriority="high"
+  >
+
+</div>
+
+<script>
+
+(function dojoStartupAnimation() {
+
+  const splash =
+    document.getElementById('dojoSplash');
+
+  const logo =
+    document.getElementById('dojoSplashLogo');
+
+  const panel =
+    document.getElementById('panel');
+
+  const startButton =
+    document.getElementById('startButton');
+
+  const status =
+    document.getElementById('status');
+
+  const indicator =
+    document.getElementById('indicator');
+
+  const version =
+    document.getElementById('version');
+
+  const MIN_DISPLAY_TIME = 2500;
+  const FADE_DURATION = 1200;
+
+  let startedAt = performance.now();
+  let logoStarted = false;
+  let finished = false;
+  let observer = null;
+  let watchdog = null;
+  let logoTimeout = null;
+
+  version.textContent =
+    'DOJO CHECK-IN V1.3';
+
+  /* マークをゆっくり表示 */
+
+  function fadeInLogo() {
+
+    if (logoStarted || finished) return;
+
+    logoStarted = true;
+
+    clearTimeout(logoTimeout);
+
+    requestAnimationFrame(() => {
+
+      requestAnimationFrame(() => {
+
+        startedAt = performance.now();
+
+        logo.classList.add('visible');
+
+        checkReady();
+
+      });
+
+    });
+
+  }
+
+  /* 読み込み完了後にフェードアウト */
+
+  function finishSplash() {
+
+    if (finished) return;
+
+    finished = true;
+
+    if (observer) observer.disconnect();
+
+    clearTimeout(watchdog);
+    clearTimeout(logoTimeout);
+
+    const elapsed =
+      performance.now() - startedAt;
+
+    const wait = Math.max(
+      0,
+      MIN_DISPLAY_TIME - elapsed
+    );
+
+    setTimeout(() => {
+
+      splash.classList.add('finished');
+
+      setTimeout(() => {
+
+        splash.remove();
+
+      }, FADE_DURATION + 100);
+
+    }, wait);
+
+  }
+
+  /* 実際の受付準備状況を確認 */
+
+  function checkReady() {
+
+    if (!logoStarted || finished) return;
+
+    const receptionReady =
+      panel.hidden &&
+      indicator.textContent.includes('受付中');
+
+    const savedKey =
+      readStorage(STORAGE_KEY);
+
+    const setupRequired =
+      !validKey(savedKey);
+
+    const startupError =
+      status.textContent.includes(
+        '受付開始エラー'
+      ) &&
+      !startButton.disabled;
+
+    if (
+      receptionReady ||
+      setupRequired ||
+      startupError
+    ) {
+
+      finishSplash();
+
+    }
+
+  }
+
+  /* 端末認証・写真読み込みを監視 */
+
+  observer = new MutationObserver(
+    checkReady
+  );
+
+  observer.observe(panel, {
+    attributes: true,
+    attributeFilter: ['hidden']
+  });
+
+  observer.observe(startButton, {
+    attributes: true,
+    attributeFilter: ['disabled']
+  });
+
+  observer.observe(indicator, {
+    childList: true,
+    characterData: true,
+    subtree: true
+  });
+
+  observer.observe(status, {
+    childList: true,
+    characterData: true,
+    subtree: true
+  });
+
+  /* ロゴ画像の読み込み */
+
+  logo.addEventListener(
+    'load',
+    fadeInLogo,
+    {once:true}
+  );
+
+  logo.addEventListener(
+    'error',
+    () => {
+
+      logo.hidden = true;
+
+      fadeInLogo();
+
+    },
+    {once:true}
+  );
+
+  if (logo.complete) {
+
+    if (!logo.naturalWidth) {
+      logo.hidden = true;
+    }
+
+    fadeInLogo();
+
+  }
+
+  /* ロゴの通信異常対策 */
+
+  logoTimeout = setTimeout(() => {
+
+    if (!logoStarted) {
+
+      logo.hidden = true;
+
+      fadeInLogo();
+
+    }
+
+  }, 5000);
+
+  /* 白い画面のまま止まることを防止 */
+
+  watchdog = setTimeout(() => {
+
+    finishSplash();
+
+  }, 90000);
+
+  window.addEventListener(
+    'load',
+    checkReady
+  );
+
+})();
+
+</script>
+
 </body>
 </html>
