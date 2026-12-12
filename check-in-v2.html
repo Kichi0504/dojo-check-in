@@ -2869,5 +2869,176 @@ html.dojoStarting body > :not(#dojoSplash) {
 })();
 
 </script>
+  
+<!-- DOJO CHECK-IN V1.7 写真自動更新 -->
+<script>
+(function dojoPhotoAutoUpdate() {
+
+  const CHECK_INTERVAL = 5 * 60 * 1000;
+  const cache = new Map();
+
+  let updating = false;
+  let pendingPhotos = null;
+  let stopped = false;
+
+  const originalApi = api;
+  const originalShowPhoto = showPhoto;
+
+  // 起動時に取得した写真を再利用
+  api = async function(action, key, extra = {}) {
+
+    const result = await originalApi(
+      action, key, extra
+    );
+
+    if (
+      action === 'getPhoto' &&
+      result.photo &&
+      result.photo.dataUrl
+    ) {
+      cache.set(
+        extra.photoId,
+        result.photo.dataUrl
+      );
+    }
+
+    return result;
+  };
+
+  // 待ち受け中か確認
+  function isStandby() {
+    return (
+      !stopped &&
+      validKey(deviceKey) &&
+      $('panel').hidden &&
+      $('scanner').hidden &&
+      $('growthScreen').hidden &&
+      $('noticeScreen').hidden &&
+      !scannerOpen &&
+      !processing &&
+      !growthPlaying &&
+      !document.hidden
+    );
+  }
+
+  // 写真切り替え時に新しい一覧を反映
+  showPhoto = function() {
+
+    if (pendingPhotos !== null && isStandby()) {
+
+      photos = pendingPhotos;
+      pendingPhotos = null;
+      photoIndex = 0;
+
+      if (!photos.length) {
+        ['photoA', 'photoB'].forEach(id => {
+          $(id).classList.remove('active');
+          $(id).removeAttribute('src');
+        });
+      }
+    }
+
+    originalShowPhoto();
+  };
+
+  // 写真一覧を定期的に確認
+  async function refreshPhotos() {
+
+    if (updating || !isStandby()) return;
+
+    updating = true;
+
+    try {
+
+      const result = await originalApi(
+        'getPhotoList', deviceKey
+      );
+
+      if (!isStandby()) return;
+
+      if (!Array.isArray(result.photos)) {
+        throw new Error('写真一覧取得エラー');
+      }
+
+      const ids = result.photos.map(p => p.id);
+
+      const changed =
+        ids.length !== cache.size ||
+        ids.some(id => !cache.has(id));
+
+      if (!changed) return;
+
+      const nextCache = new Map();
+
+      for (const id of ids) {
+
+        if (!isStandby()) return;
+
+        let source = cache.get(id);
+
+        if (!source) {
+
+          const data = await originalApi(
+            'getPhoto',
+            deviceKey,
+            { photoId: id }
+          );
+
+          source = data.photo.dataUrl;
+
+          const image = new Image();
+          image.src = source;
+
+          await image.decode();
+        }
+
+        nextCache.set(id, source);
+      }
+
+      if (!isStandby()) return;
+
+      cache.clear();
+
+      nextCache.forEach((source, id) => {
+        cache.set(id, source);
+      });
+
+      pendingPhotos = Array.from(
+        nextCache.values()
+      );
+
+      console.log(
+        '写真一覧更新：' +
+        pendingPhotos.length + '枚'
+      );
+
+    } catch (error) {
+
+      // 通信失敗時は既存の写真を維持
+      console.warn('写真更新を延期', error);
+
+    } finally {
+
+      updating = false;
+
+    }
+  }
+
+  const refreshTimer = setInterval(
+    refreshPhotos,
+    CHECK_INTERVAL
+  );
+
+  window.addEventListener('pagehide', () => {
+    stopped = true;
+    clearInterval(refreshTimer);
+  });
+
+  $('version').textContent =
+    'DOJO CHECK-IN V1.7';
+
+})();
+</script>
+
 </body>
 </html>
