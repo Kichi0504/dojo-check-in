@@ -3040,5 +3040,238 @@ html.dojoStarting body > :not(#dojoSplash) {
 })();
 </script>
 
+<!-- DOJO CHECK-IN V2.0 短縮QR対応 -->
+
+<script>
+
+handleQr = async function(value) {
+
+  if (
+    processing ||
+    growthPlaying ||
+    !scannerOpen ||
+    !scanning
+  ) return;
+
+  let qrKey;
+
+  const code = String(value).trim();
+
+  // 新しい短縮QRコード
+
+  if (/^TK-[A-F0-9]{8}$/.test(code)) {
+
+    qrKey = code;
+
+  } else {
+
+    // 従来のURL形式のQRコード
+
+    try {
+
+      const url = new URL(code);
+      const expected = new URL(API_URL);
+
+      if (
+        url.origin !== expected.origin ||
+        url.pathname !== expected.pathname
+      ) return;
+
+      qrKey = url.searchParams.get('key');
+
+      if (!validKey(qrKey)) return;
+
+    } catch (error) {
+
+      return;
+
+    }
+
+  }
+
+  processing = true;
+
+  const version = ++cameraVersion;
+
+  stopCamera();
+
+  clearTimeout(idleTimer);
+
+  $('closeButton').disabled = true;
+  $('frontButton').disabled = true;
+  $('backButton').disabled = true;
+
+  $('scanStatus').textContent =
+    '出席を登録しています...';
+
+  let recorded = false;
+
+  try {
+
+    if (!validKey(deviceKey)) {
+
+      throw new Error(
+        '端末認証情報がありません'
+      );
+
+    }
+
+    const result = await api(
+      'recordAttendance',
+      deviceKey,
+      { qrKey: qrKey }
+    );
+
+    if (
+      version !== cameraVersion ||
+      !scannerOpen
+    ) return;
+
+    const before = result.before;
+    const after = result.after;
+
+    // 同日の重複登録防止
+
+    if (result.duplicate === true) {
+
+      showAttendanceNotice(
+        after || before,
+        '今日の出席は登録済みです',
+        '今日も一緒に頑張ろう！',
+        3000,
+        true
+      );
+
+      return;
+
+    }
+
+    if (result.recorded !== true) {
+
+      throw new Error(
+        '登録結果を確認できません'
+      );
+
+    }
+
+    recorded = true;
+
+    // 出席回数の整合性確認
+
+    const validNumbers = student =>
+
+      student &&
+      typeof student.name === 'string' &&
+
+      [
+        student.totalAttendance,
+        student.gradeAttendance,
+        student.requiredAttendance,
+        student.remainingAttendance
+      ].every(Number.isFinite);
+
+    const updated =
+
+      result.updated === true &&
+
+      validNumbers(before) &&
+      validNumbers(after) &&
+
+      after.totalAttendance ===
+        before.totalAttendance + 1 &&
+
+      after.gradeAttendance ===
+        before.gradeAttendance + 1 &&
+
+      after.requiredAttendance ===
+        before.requiredAttendance &&
+
+      after.remainingAttendance ===
+        Math.max(
+          0,
+          before.remainingAttendance - 1
+        );
+
+    if (!updated) {
+
+      showAttendanceNotice(
+        after || before,
+        '出席登録は完了しました',
+        '集計回数は早見表で確認できます。',
+        5000,
+        true
+      );
+
+      return;
+
+    }
+
+    // 昇級必要回数の達成判定
+
+    const goal =
+
+      result.achievedToday === true &&
+
+      before.requiredAttendance > 0 &&
+      before.remainingAttendance > 0 &&
+      after.remainingAttendance === 0;
+
+    scannerOpen = false;
+
+    $('scanner').hidden = true;
+
+    // 既存の成長アニメーション
+
+    showGrowth(before, after, goal);
+
+  } catch (error) {
+
+    if (version !== cameraVersion) return;
+
+    growthVersion++;
+
+    clearTimeout(growthTimer);
+
+    $('growthScreen').hidden = true;
+
+    showAttendanceNotice(
+
+      null,
+
+      recorded
+        ? '出席登録は完了しました'
+        : '登録結果を確認できませんでした',
+
+      recorded
+        ? '集計回数は早見表で確認できます。'
+        : 'もう一度読み取るか、館長に確認してください。',
+
+      8000,
+
+      recorded
+
+    );
+
+  } finally {
+
+    processing = false;
+
+    $('closeButton').disabled = false;
+    $('frontButton').disabled = false;
+    $('backButton').disabled = false;
+
+  }
+
+};
+
+
+// バージョン表示更新
+
+document.getElementById(
+  'version'
+).textContent = 'DOJO CHECK-IN V2.0';
+
+</script>
+
 </body>
 </html>
